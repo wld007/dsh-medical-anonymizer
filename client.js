@@ -100,6 +100,8 @@ window.__ModuleLoader__.load({
       'save.clean': '所有配置已保存。',
       'model.detectTitle': '识别模型',
       'model.detectHint': '负责识别·替换，以及复判盲审报出的可疑项。',
+      'prompt.show': '查看提示词',
+      'prompt.verifyNote': '核验模型只看已脱敏的文本，不知道识别模型找到了什么、换成了哪些假名。',
       'model.sharedTitle': '调用参数（识别、核验共用）',
       'model.sharedHint': '以下设置同时作用于识别模型和核验模型的每次调用。',
       'verify.sameName': '⚠ 核验模型与识别模型同为 {model}，盲区相同，起不到独立判别的作用（部署在另一台机器上只能分担请求）。建议换用不同系列的模型。',
@@ -703,6 +705,29 @@ window.__ModuleLoader__.load({
       'ws.cmp.noImagesHere': '这份文件没有图片等内容；右侧可选「全批次」处理其他文件的。',
       'ws.op.verifier': '核验',
       'ws.op.detector': '识别复判',
+      'ws.op.outcome': '本轮结论',
+      'ws.op.detectorFirst': '识别',
+      'ws.op.why': '转人工原因',
+      'ws.op.mangledToken': '把编码中间一段判为{label}号，换成 {token}',
+      'ws.op.mangledValue': '把数字 / 日期的一部分换成了假名',
+      'ws.op.mangledOut': '只换了一半，转人工',
+      'ws.op.staleOut': '已随另一项还原，无需再改',
+      'ws.op.staleWhy': '你处理另一项相同的值时，这里已经一起还原，原文和结果一致；点“标记为已处理”即可。',
+      'ws.op.stepReplace': '替换',
+      'ws.op.roundUnknown': '这个批次没有记下是第几轮',
+      'ws.op.verifierSawPseudo': '未报出：它看到的已是假名，按规则不再报',
+      'ws.op.byWrap': '（{by}）',
+      'ws.op.by.rule': '规则命中',
+      'ws.op.by.llm': '识别模型认出',
+      'ws.op.by.verify': '核验报出后补换',
+      'ws.op.by.batch': '批次复扫：其他文件里认出的同一值',
+      'ws.op.by.header': '按字段名整列替换',
+      'ws.op.stepCheck': '程序检查',
+      'ws.op.toPerson': '转人工',
+      'ws.op.readDid': '无法解读这串内容，判断不了里面有没有标识符',
+      'ws.op.mangledHow': '请判断这整串是否指向具体的人：不指向（如检查单号、设备编号、流水号）→ 还原原值；指向（如病历号、证件号）→ 整值替换为对应类型；拿不准 → 仅本次保留。',
+      'ws.op.unlocated': '原文中定位不到，转人工',
+      'ws.op.format': '程序格式校验未过（{why}），转人工',
       'ws.op.round': '第 {n} 轮',
       'ws.op.dismissed': '采纳识别，保留',
       'ws.op.disputed': '仍不一致，转人工',
@@ -865,6 +890,11 @@ window.__ModuleLoader__.load({
       'ws.rv.noText': '该项没有可定位的文字',
       'ws.rv.runningHint': '有批次正在运行，替换会写入映射库，请等它结束后再替换',
       'ws.rv.replaced': '已替换为 {to}（{count} 处）',
+      'ws.rv.replacedAlready': '交付数据里已是 {to}，无需再改',
+      'ws.rv.span': '整段替换为{type}',
+      'ws.rv.spanHint': '要替换的整段：「{run}」\n替换后这整段只剩一个新的{type}假名（形如“{label}-XXXXXX”），映射库里记的是这段的完整原文。',
+      'ws.rv.spanDone': '整段已替换为 {to}（{count} 处）',
+      'ws.rv.spanWith': '已随同一整段替换为 {to}',
       'ws.rv.allowed': '已确认不是标识符，并加入不匹配的值',
       'ws.rv.accepted': '已确认保留',
       'ws.rv.ack': '已知晓',
@@ -926,7 +956,7 @@ window.__ModuleLoader__.load({
       'ws.rv.code.residual': '规则复扫残留',
       'ws.rv.code.disputed': '核验与识别意见不一致',
       'ws.rv.code.model-residual': '模型复核残留',
-      'ws.rv.code.implausible-agreed': '两模型均报出但格式不符',
+      'ws.rv.code.implausible-agreed': '两模型一致，格式校验未过',
       'ws.rv.code.model-unlocated': '盲审报出但无法定位',
       'ws.rv.code.batch-recheck': '批次复扫未完成',
       'ws.rv.code.not-removed': '原值未清除',
@@ -1137,6 +1167,8 @@ window.__ModuleLoader__.load({
       'save.clean': 'All settings are saved.',
       'model.detectTitle': 'Detection model',
       'model.detectHint': 'Detects and replaces, and re-judges suspects reported by the blind review.',
+      'prompt.show': 'Show prompts',
+      'prompt.verifyNote': 'The verifier sees only the anonymized text, not what the detector found or which pseudonyms it used.',
       'model.sharedTitle': 'Call settings (detection and verification)',
       'model.sharedHint': 'These apply to every call of both the detection and the verification model.',
       'verify.sameName': '⚠ The verification model is the same as the detection model ({model}): two servers share the load, but the blind spots are the same, so the review is not independent. Use a model from another family.',
@@ -1740,6 +1772,29 @@ window.__ModuleLoader__.load({
       'ws.cmp.noImagesHere': 'No images or similar content in this file; pick "Whole batch" on the right to handle the other files.',
       'ws.op.verifier': 'Verifier',
       'ws.op.detector': 'Detector re-judge',
+      'ws.op.outcome': 'Outcome',
+      'ws.op.detectorFirst': 'Detector',
+      'ws.op.why': 'Why it came to you',
+      'ws.op.mangledToken': 'took part of the code as a {label} number, replaced with {token}',
+      'ws.op.mangledValue': 'replaced part of the number / date',
+      'ws.op.mangledOut': 'half replaced, to a person',
+      'ws.op.staleOut': 'restored with another item, nothing to change',
+      'ws.op.staleWhy': 'Restored together with another item of the same value; original and result match. Mark it as handled.',
+      'ws.op.stepReplace': 'Replace',
+      'ws.op.roundUnknown': 'This batch did not record the round',
+      'ws.op.verifierSawPseudo': 'not reported: it saw a pseudonym there, which it is told to skip',
+      'ws.op.byWrap': ' ({by})',
+      'ws.op.by.rule': 'rule match',
+      'ws.op.by.llm': 'found by the detector',
+      'ws.op.by.verify': 'replaced after the verifier reported it',
+      'ws.op.by.batch': 'batch rescan: same value found in another file',
+      'ws.op.by.header': 'whole column by field name',
+      'ws.op.stepCheck': 'Program check',
+      'ws.op.toPerson': 'to a person',
+      'ws.op.readDid': 'cannot read this content, so cannot tell whether it holds identifiers',
+      'ws.op.mangledHow': 'Does the whole value point to a person? No (exam / device / serial number) → restore it; yes (record number, ID) → replace the whole value as that type; unsure → keep this once.',
+      'ws.op.unlocated': 'not found in the text, to a person',
+      'ws.op.format': 'program format check failed ({why}), to a person',
       'ws.op.round': 'Round {n}',
       'ws.op.dismissed': 'detector upheld, kept',
       'ws.op.disputed': 'still disputed, to a person',
@@ -1902,6 +1957,11 @@ window.__ModuleLoader__.load({
       'ws.rv.noText': 'No locatable text for this item',
       'ws.rv.runningHint': 'A batch is running; replacing writes to the mapping vault, so wait until it finishes',
       'ws.rv.replaced': 'Replaced with {to} ({count}×)',
+      'ws.rv.replacedAlready': 'Already {to} in the delivered data',
+      'ws.rv.span': 'Replace whole run as {type}',
+      'ws.rv.spanHint': 'Run to replace: "{run}"\nAfterwards only one new {type} pseudonym ("{label}-XXXXXX") is left; the vault keeps the full original.',
+      'ws.rv.spanDone': 'Whole run replaced with {to} ({count}×)',
+      'ws.rv.spanWith': 'Replaced with {to} along with the whole run',
       'ws.rv.allowed': 'Confirmed not an identifier; added to allowed values',
       'ws.rv.accepted': 'Kept',
       'ws.rv.ack': 'Noted',
@@ -2194,6 +2254,11 @@ window.__ModuleLoader__.load({
       .ma-hint.ma-ok{color:var(--dsw-alias-state-success-primary)}
       .ma-hint.ma-warn{color:var(--dsw-alias-state-warn-primary)}
       p.ma-hint{margin:0}
+      .ma-prompts{margin-top:8px;font-size:12px}
+      .ma-prompts>summary{cursor:pointer;color:var(--dsw-alias-label-secondary);user-select:none}
+      .ma-prompt{margin-top:8px}
+      .ma-prompt>b{display:block;font-size:12px;margin-bottom:4px}
+      .ma-prompt pre{margin:0;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;padding:8px 10px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);font-size:11.5px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
       .ma-savebar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 calc(-1 * var(--ma-shell-pad,24px)) calc(-1 * var(--ma-shell-pad,24px));padding:12px var(--ma-shell-pad,24px) 16px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2)}
       .ma-tabs{display:flex;gap:2px;box-shadow:inset 0 -1px 0 var(--dsw-alias-border-l2);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
       .ma-tabs::-webkit-scrollbar{display:none}
@@ -2903,18 +2968,23 @@ window.__ModuleLoader__.load({
       .wd-imgline .ws-img-glyph{color:var(--wd-ink3);margin-right:3px}
       .ws-rv-inline-wrap{display:flex;flex-direction:column;gap:0;margin-top:4px}
       .ws-rv-inline-wrap>.ws-rv-inline{margin-top:0}
-      .ws-op{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:3px 12px;margin:0 0 0 3px;padding:6px 10px 7px 13px;border-left:3px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-label-primary) 3%,transparent);border-radius:0 0 6px 0;font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+      .ws-op{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:3px 12px;margin:4px 0 2px 16px;padding:6px 10px 7px 12px;border:1px dashed color-mix(in srgb,#5b7fa6 40%,transparent);border-left:3px solid color-mix(in srgb,#5b7fa6 55%,transparent);background:color-mix(in srgb,#5b7fa6 8%,var(--dsw-alias-bg-base));border-radius:0 6px 6px 0;font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+      .ws-op-span{grid-column:2 / span 2;color:var(--dsw-alias-label-primary)}
+      .ws-op-how{grid-column:1 / -1;margin-top:3px;font-weight:600;color:var(--dsw-alias-label-primary)}
+      .ws-op-out-done{color:var(--dsw-alias-state-success-primary);font-weight:600}
       .ws-op-h{display:contents}
       .ws-op-h>span{font-size:10.5px;color:var(--wd-ink3);letter-spacing:.5px}
       .ws-op-h>span:first-child{grid-column:2}
       .ws-op-h>span:nth-child(2){grid-column:3}
+      .ws-op-h>span:nth-child(3){grid-column:4}
       .ws-op-h em{font-style:normal;margin-left:6px;font-size:10px}
       .ws-op-row{display:contents}
       .ws-op-round{grid-column:1;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap}
-      .ws-op-v{grid-column:2;color:var(--dsw-alias-state-error-primary)}
-      .ws-op-d{grid-column:3;color:var(--dsw-alias-label-primary)}
+      .ws-op-d{grid-column:2;color:var(--dsw-alias-label-primary)}
+      .ws-op-v{grid-column:3;color:var(--dsw-alias-state-error-primary)}
       .ws-op-out{grid-column:4;white-space:nowrap;font-size:10.5px;color:var(--wd-ink3)}
-      .ws-op-out-disputed{color:var(--dsw-alias-state-warn-primary);font-weight:600}
+      .ws-op-out-disputed,.ws-op-out-format{color:var(--dsw-alias-state-warn-primary);font-weight:600}
+      .ws-op-out-format{white-space:normal;max-width:240px}
       .ws-pv-gone{align-self:center;font-size:11px;color:var(--wd-ink3);padding:6px 10px;border:1px dashed var(--dsw-alias-border-l2);border-radius:6px}
       .ws-pv-wrap{display:flex;flex-direction:column;gap:6px}
       .ws-pv-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:4px;border-radius:7px;border:1.5px solid transparent}
@@ -3563,6 +3633,23 @@ window.__ModuleLoader__.load({
       const [verifyKey, setVerifyKey] = React.useState('')
       const [clearVerifyKey, setClearVerifyKey] = React.useState(false)
       const [verifyPing, setVerifyPing] = React.useState(null)
+      // The prompts each model receives, loaded when first unfolded.
+      const [prompts, setPrompts] = React.useState(null)
+      const promptView = (which) => h('details', {
+        className: 'ma-prompts',
+        onToggle: (event) => {
+          if (!event.currentTarget.open || prompts) return
+          setPrompts({ loading: true })
+          call('prompts', {}).then((value) => setPrompts(value), (cause) => setPrompts({ error: message(cause) }))
+        },
+      },
+      h('summary', {}, t('prompt.show')),
+      !prompts || prompts.loading ? h('p', { className: 'ma-hint' }, t('detail.loading'))
+        : prompts.error ? h('p', { className: 'ma-hint ma-error' }, prompts.error)
+          : (prompts[which] ?? []).map((entry) => h('div', { key: entry.stage, className: 'ma-prompt' },
+            h('b', {}, entry.stage),
+            h('pre', {}, entry.text))),
+      which === 'verify' ? h('p', { className: 'ma-hint' }, t('prompt.verifyNote')) : null)
       const [disableThinking, setDisableThinking] = React.useState(true)
       const [outputRoot, setOutputRoot] = React.useState('')
       const [maxRounds, setMaxRounds] = React.useState(3)
@@ -3848,6 +3935,7 @@ window.__ModuleLoader__.load({
               testing ? t('model.testing') : t('model.test')),
             h('span', { className: pingClass }, pingText()),
           ),
+          promptView('detect'),
         ),
         h('div', { className: 'ma-card' },
           h('div', { className: 'ma-block-head' },
@@ -3892,6 +3980,7 @@ window.__ModuleLoader__.load({
                   : t('model.fail', { error: verifyPing.error }))
               : h('span', { className: 'ma-hint' }, verifyModelName.trim() ? '' : t('verify.same'))),
           sameModel ? h('p', { className: 'ma-hint ws-warn-line' }, t('verify.sameName', { model: model.trim() })) : null,
+          promptView('verify'),
         ),
         h('div', { className: 'ma-card' },
           h('div', { className: 'ma-block-head' },
@@ -4311,7 +4400,7 @@ window.__ModuleLoader__.load({
     const CALL_STAGES = { discover: ['字段画像', '识别·替换'], blind: ['盲审'], repair: ['复判修正'] }
     // Issue codes in plain words (step details).
     const ISSUE_ZH = {
-      opaque: '内容无法解码（图片等）', 'opaque-token': '疑似编码片段', unreadable: '无法读取', implausible: '模型报出值不像该类型', 'implausible-agreed': '两模型均报出但格式不符',
+      opaque: '内容无法解码（图片等）', 'opaque-token': '疑似编码片段', unreadable: '无法读取', implausible: '模型报出值不像该类型', 'implausible-agreed': '两模型一致，格式校验未过',
       'over-match': '替换范围过大', 'verify-dismissed': '核验判为误报', unlocated: '报出值在原文中找不到', 'model-unlocated': '模型报出值找不到',
       disputed: '识别与核验分歧', 'not-removed': '原值未清除', 'model-residual': '盲审仍报出', residual: '仍有残留', embedded: '假名嵌在长串中',
       partial: '数字被部分替换', 'key-identifier': '字段名含标识符', 'model-unchecked': '未经模型核验', structure: '结构变化', pipeline: '处理出错',
@@ -5464,7 +5553,13 @@ window.__ModuleLoader__.load({
         }, 60)
         return () => clearInterval(timer)
       }, [jumpRow])
-      const [compareRows, setCompareRows] = React.useState('all') // 'all' | 'changed' | 'judge' | 'opaque'
+      const [compareRows, setCompareRows] = React.useState('judge') // 'all' | 'changed' | 'judge' | 'opaque'
+      // Review items decided while the current file is open: they stay in
+      // view (with their outcome) until another file or filter is chosen.
+      const [recentDone, setRecentDone] = React.useState(() => new Set())
+      React.useEffect(() => { setRecentDone(new Set()) }, [compareSel, compareFilter, adviceRunId])
+      // Before an action: every item still open may be settled by it.
+      const holdOpenItems = () => setRecentDone((current) => new Set([...current, ...(reviewData?.files ?? []).flatMap((file) => file.items.filter((item) => !item.decision).map((item) => item.id))]))
       // Range of the image actions on the review page: this file or the batch.
       const [opScope, setOpScope] = React.useState('file')
       const rowMode = compareRows
@@ -5516,13 +5611,19 @@ window.__ModuleLoader__.load({
       }
       function openCompare({ relPath = null, filter = null } = {}) {
         if (!adviceRunId) return
-        setCompareFilter(filter ?? 'all')
+        // Opens on what is still to do: files to review, rows to judge (the
+        // table falls back to all rows in a file with nothing left to judge).
+        // A file asked for by name stays visible in the list.
+        const openFiles = (reviewData?.files ?? []).filter((file) => file.items.some((item) => !item.decision))
+        const wanted = filter ?? (openFiles.length > 0 && (!relPath || openFiles.some((file) => file.relPath === relPath)) ? 'review' : 'all')
+        setCompareFilter(wanted)
+        if (wanted !== 'images') setCompareRows('judge')
         setCompareShow(300)
         const list = compareByRun[adviceRunId]
         if (relPath && Array.isArray(list)) {
           const hit = list.find((entry) => entry.relPath === relPath)
           if (hit) setCompareSel(hit.n)
-        } else if (filter === 'review') {
+        } else if (wanted === 'review') {
           const open = (reviewData?.files ?? []).find((file) => file.items.some((item) => !item.decision))
           if (open) {
             const hit = Array.isArray(list) ? list.find((entry) => entry.relPath === open.relPath) : null
@@ -5549,14 +5650,15 @@ window.__ModuleLoader__.load({
         }
         delete extra.confirmed
         // The button may be stale; the host refuses as well.
-        if (action === 'replace' && anyRunning) { setReviewNote({ ok: false, text: t('ws.rv.runningHint') }); return }
+        if ((action === 'replace' || action === 'span') && anyRunning) { setReviewNote({ ok: false, text: t('ws.rv.runningHint') }); return }
         setReviewBusy(item.id)
         setReviewNote(null)
+        holdOpenItems()
         try {
           const result = await call('reviewDecide', { runId: adviceRunId, itemId: item.id, action, ...extra })
           if (action === 'allow' && item.text) await allowLater([item.text])
           await loadReview(adviceRunId)
-          if (['replace', 'absorb', 'unglue', 'whole'].includes(action) && Array.isArray(compareByRun[adviceRunId])) {
+          if (['replace', 'absorb', 'unglue', 'whole', 'span'].includes(action) && Array.isArray(compareByRun[adviceRunId])) {
             const hit = compareByRun[adviceRunId].find((entry) => entry.relPath === file.relPath)
             if (hit) await loadCompareFile(adviceRunId, hit.n, true)
           }
@@ -6243,6 +6345,7 @@ window.__ModuleLoader__.load({
         if (action === 'replace' && anyRunning) { setReviewNote({ ok: false, text: t('ws.rv.runningHint') }); return }
         setReviewBusy('field')
         setReviewNote(null)
+        holdOpenItems()
         try {
           const result = await call('reviewField', { runId: adviceRunId, field, action, type, ...(code ? { code } : {}) })
           setReviewNote({ ok: !result.failed?.length, text: result.failed?.length
@@ -6265,11 +6368,37 @@ window.__ModuleLoader__.load({
       // text is the rest of that value (split by markup) and can be merged in.
       const PSEUDO_EDGE_END = new RegExp(`(?:化名|患者|医生|证件|电话|邮箱|地址|病历|住院|就诊|社保|银行卡|医院)-[0-9A-F]{6}$`)
       const PSEUDO_EDGE_START = new RegExp(`^(?:化名|患者|医生|证件|电话|邮箱|地址|病历|住院|就诊|社保|银行卡|医院)-[0-9A-F]{6}(?![0-9A-Za-z])`)
+      // An identifier cut into pieces (original text glued to a pseudonym,
+      // e.g. "浙江省杭州市地址-7073B6区河上镇紫东村"): the whole run, as the host
+      // computes it (lib/service.js spanEdits), or null when there is none.
+      const SPAN_DELIM = /[\s，,。.；;、：:（）()[\]【】<>《》"“”'‘’|/\\!！?？]/
+      const SPAN_PSEUDO = /(?:化名|患者|医生|证件|电话|邮箱|地址|病历|住院|就诊|社保|银行卡|医院)-[0-9A-F]{6}(?![0-9A-Za-z])/g
+      const spanOf = (item) => {
+        if (!item.text) return null
+        const before = String(item.before ?? '').replace(/^…/, '')
+        const value = `${before}${item.text}${String(item.after ?? '').replace(/…$/, '')}`
+        const at = before.length
+        const spans = [...value.matchAll(SPAN_PSEUDO)].map((m) => ({ start: m.index, end: m.index + m[0].length }))
+        let start = at
+        for (let left = spans.find((span) => span.end === start); left; left = spans.find((span) => span.end === start)) start = left.start
+        if (start < at) {
+          while (start > 0 && !SPAN_DELIM.test(value[start - 1]) && at + item.text.length - start < 80) {
+            const glued = spans.find((span) => span.end === start)
+            start = glued ? glued.start : start - 1
+          }
+        }
+        let end = at + item.text.length
+        while (end < value.length && !SPAN_DELIM.test(value[end]) && end - start < 80) end += 1
+        const cut = spans.find((span) => end > span.start && end < span.end)
+        if (cut) end = end - start < 80 ? cut.end : cut.start
+        return spans.some((span) => span.start >= start && span.end <= end) ? value.slice(start, end) : null
+      }
       const neighbour = (item) => (item.text ? (String(item.before ?? '').match(PSEUDO_EDGE_END)?.[0] ?? String(item.after ?? '').match(PSEUDO_EDGE_START)?.[0] ?? null) : null)
       // The decision buttons of one review item, or its recorded outcome.
       const reviewActions = (file, item) => (item.decision
         ? h('div', { className: 'ws-rv-result' }, item.decision.action === 'replace'
-          ? t('ws.rv.replaced', { to: item.decision.replacement, count: item.decision.count })
+          ? (item.decision.already ? t('ws.rv.replacedAlready', { to: item.decision.replacement }) : t('ws.rv.replaced', { to: item.decision.replacement, count: item.decision.count }))
+          : item.decision.action === 'span' ? (item.decision.with ? t('ws.rv.spanWith', { to: item.decision.replacement ?? '' }) : t('ws.rv.spanDone', { to: item.decision.replacement ?? '', count: item.decision.count }))
           : item.decision.action === 'absorb' ? t('ws.rv.absorbed', { count: item.decision.count })
           : item.decision.action === 'unglue' ? (item.decision.count ? t('ws.rv.unglued', { count: item.decision.count }) : t('ws.rv.ungluedWith'))
           : item.decision.action === 'whole' ? (item.decision.count ? t('ws.rv.wholeDone', { type: item.decision.type ?? '', count: item.decision.count }) : t('ws.rv.wholeWith', { type: item.decision.type ?? '' }))
@@ -6295,14 +6424,19 @@ window.__ModuleLoader__.load({
           : (item.code === 'embedded' || item.code === 'partial') && !item.text
             ? h(MangledActions, { file, item, busy: reviewBusy !== null, decide: decideReview, decideField })
           : h(ScopedActions, { file, item, busy: reviewBusy !== null, scope: openInField(reviewData, item), decide: decideReview, decideField, buttons: [
+            spanOf(item) && item.type ? {
+              key: 'span', action: 'span', primary: true, disabled: !file.editable || anyRunning, extra: { type: item.type },
+              title: !file.editable ? file.reason : anyRunning ? t('ws.rv.runningHint') : t('ws.rv.spanHint', { run: spanOf(item), type: item.type, label: { 姓名: '化名', 身份证号: '证件', 病历号: '病历', 住院号: '住院', 就诊号: '就诊', 社保号: '社保', 银行卡号: '银行卡' }[item.type] ?? item.type }),
+              label: reviewBusy === item.id ? t('save.saving') : t('ws.rv.span', { type: item.type }),
+            } : null,
             neighbour(item) ? {
-              key: 'absorb', action: 'absorb', single: true, primary: true, disabled: !file.editable,
+              key: 'absorb', action: 'absorb', single: true, primary: !spanOf(item), disabled: !file.editable,
               title: !file.editable ? file.reason : t('ws.rv.absorbHint', { token: neighbour(item), text: item.text }),
               label: reviewBusy === item.id ? t('save.saving') : t('ws.rv.absorb', { token: neighbour(item) }),
             } : null,
             {
               // A replacement writes the mapping vault, which a running batch holds.
-              action: 'replace', primary: !neighbour(item), disabled: !file.editable || !item.text || anyRunning,
+              action: 'replace', primary: !neighbour(item) && !spanOf(item), disabled: !file.editable || !item.text || anyRunning,
               title: !item.text ? t('ws.rv.noText') : !file.editable ? file.reason : anyRunning ? t('ws.rv.runningHint') : '',
               label: reviewBusy === item.id ? t('save.saving') : (item.replacement ? t('ws.rv.replaceWith', { to: item.replacement }) : t('ws.rv.replace')),
             },
@@ -6323,7 +6457,7 @@ window.__ModuleLoader__.load({
         keepNeedsConfirm(item) && !item.decision ? h('div', { className: 'ws-rv-warn' }, t('ws.rv.unreadWarn')) : null,
         Array.isArray(item.paths) && item.paths.length ? pathList(item) : null,
         item.image && item.baseId ? h(OpaquePreview, { runId: adviceRunId, item, removed: item.decision?.action === 'remove', busy: reviewBusy !== null || !file.editable, onSplit: (removeIndexes) => decideReview(file, item, 'split', { removeIndexes }) }) : null,
-        item.decision ? null : opinions(item),
+        item.history?.length ? processBlock(item) : null,
         reviewActions(file, item))
       // The files (or folders) an item is about, folded; long lists in pages.
       const PATHS_SHOWN = 300
@@ -6349,18 +6483,56 @@ window.__ModuleLoader__.load({
             : h('div', { className: 'ws-pv-note' }, item.detail, keepNeedsConfirm(item) && !item.decision ? h('div', { className: 'ws-rv-warn' }, t('ws.rv.unreadWarn')) : null),
         reviewActions(file, item))
       // Both models' opinions, round by round (cross-checked items).
-      const OUTCOME = { dismissed: 'ws.op.dismissed', disputed: 'ws.op.disputed', confirmed: 'ws.op.confirmed', unjudged: 'ws.op.unjudged' }
-      const opinions = (item) => (item.history?.length
-        ? h('div', { className: 'ws-op' },
+      const OUTCOME = { dismissed: 'ws.op.dismissed', disputed: 'ws.op.disputed', confirmed: 'ws.op.confirmed', unjudged: 'ws.op.unjudged', unlocated: 'ws.op.unlocated' }
+      const REJUDGED = new Set(['dismissed', 'disputed', 'confirmed'])
+      const outcomeText = (row) => (row.outcome === 'format' ? t('ws.op.format', { why: row.format || '—' })
+        : OUTCOME[row.outcome] ? t(OUTCOME[row.outcome]) : row.outcome)
+      // How an open item got here, in one look for every kind: the models'
+      // rounds when there were any, otherwise the reason the check gave.
+      // detailShown: the reason is already the item's main text.
+      // The same table for every open item: identification, verification,
+      // outcome. Items the models argued over show their rounds; for the
+      // others the step that sent them here is one row (`step` names it,
+      // `span` fills both model columns when the step was the program's).
+      const stepsOf = (item) => {
+        if (item.history?.length) return { rows: item.history, how: null }
+        const mangled = item.code === 'embedded' || item.code === 'partial'
+        const label = /^(\S+?)-[0-9A-F]+$/.exec(String(item.token ?? ''))?.[1] ?? null
+        if (mangled) {
+          // Who made the replacement, when the batch recorded it.
+          const by = (item.by ?? []).map((source) => (t(`ws.op.by.${source}`) === `ws.op.by.${source}` ? source : t(`ws.op.by.${source}`))).join('、')
+          return {
+            rows: [{
+              round: item.round ?? null,
+              detector: `${item.token && label ? t('ws.op.mangledToken', { label, token: item.token }) : t('ws.op.mangledValue')}${by ? t('ws.op.byWrap', { by }) : ''}`,
+              verifier: t('ws.op.verifierSawPseudo'),
+              text: item.stale ? t('ws.op.staleOut') : t('ws.op.mangledOut'),
+              tone: item.stale ? 'done' : 'disputed',
+            }],
+            how: null,
+          }
+        }
+        return {
+          rows: [{ round: item.round ?? null, span: READ_REVIEW.has(item.code) && !item.text ? t('ws.op.readDid') : item.detail, text: t('ws.op.toPerson'), tone: 'disputed' }],
+          how: READ_REVIEW.has(item.code) ? t('ws.rv.unreadableHow') : null,
+        }
+      }
+      const processBlock = (item) => (item.decision ? null : opinions(item))
+      const opinions = (item) => {
+        const { rows, how } = stepsOf(item)
+        return h('div', { className: 'ws-op' },
           h('div', { className: 'ws-op-h' },
+            h('span', {}, t(rows.some((row) => REJUDGED.has(row.outcome)) ? 'ws.op.detector' : 'ws.op.detectorFirst'), h('em', { className: 'ma-mono' }, item.models?.detect || '—')),
             h('span', {}, t('ws.op.verifier'), h('em', { className: 'ma-mono' }, item.models?.verify || '—')),
-            h('span', {}, t('ws.op.detector'), h('em', { className: 'ma-mono' }, item.models?.detect || '—'))),
-          item.history.map((row, index) => h('div', { key: index, className: 'ws-op-row' },
-            h('b', { className: 'ws-op-round' }, row.round ? t('ws.op.round', { n: row.round }) : '—'),
-            h('span', { className: 'ws-op-v' }, row.verifier || '—'),
-            h('span', { className: 'ws-op-d' }, row.detector || '—'),
-            h('span', { className: `ws-op-out ws-op-out-${row.outcome}` }, OUTCOME[row.outcome] ? t(OUTCOME[row.outcome]) : row.outcome))))
-        : null)
+            h('span', {}, t('ws.op.outcome'))),
+          rows.map((row, index) => h('div', { key: index, className: 'ws-op-row' },
+            h('b', { className: 'ws-op-round', title: row.round ? '' : t('ws.op.roundUnknown') }, row.round ? t('ws.op.round', { n: row.round }) : '—'),
+            row.span !== undefined
+              ? h('span', { className: 'ws-op-span' }, row.span || '—')
+              : [h('span', { key: 'd', className: 'ws-op-d' }, row.detector || '—'), h('span', { key: 'v', className: 'ws-op-v' }, row.verifier || '—')],
+            h('span', { className: `ws-op-out ws-op-out-${row.tone ?? row.outcome}` }, row.text ?? outcomeText(row)))),
+          how ? h('b', { className: 'ws-op-how' }, how) : null)
+      }
       // In the comparison: one line per item right under the row holding it.
       const reviewInline = (file, item) => h('div', { key: item.id, id: `ws-rv-${item.id}`, className: `ws-rv-inline-wrap${focusReview === item.id ? ' ws-rv-focus-wrap' : ''}` },
         h('div', { className: `ws-rv-inline${item.decision ? ' ws-rv-done' : ''}${focusReview === item.id ? ' ws-rv-focus' : ''}` },
@@ -6373,8 +6545,7 @@ window.__ModuleLoader__.load({
               : h('span', { className: 'ws-rv-why' }, t('ws.rv.gluedValue'), item.places > 1 ? h('em', { className: 'ws-rv-rows' }, t('ws.rv.rowsHere', { n: item.places })) : null),
           h('span', { className: 'wd-sp' }),
           reviewActions(file, item)),
-        item.decision ? null : opinions(item),
-        !item.decision && READ_REVIEW.has(item.code) ? h('div', { className: 'ws-rv-how' }, t('ws.rv.unreadableHow')) : null)
+        processBlock(item))
 
       // One file's review items: what needs a human judgement first, then the
       // content that cannot be checked (images …) folded into one bar.
@@ -6523,9 +6694,13 @@ window.__ModuleLoader__.load({
         const showDecided = compareFilter === 'done'
         const fileJudgeDone = (reviewFile?.items ?? []).filter((item) => item.decision && !isOpaque(item)).length
         const fileJudgeView = showDecided ? fileJudgeDone : fileJudgeOpen
+        // Items decided while this file is open stay where they were, with
+        // their outcome, until you move on: you see what the action did.
+        const inView = (item) => showDecided || !item.decision || recentDone.has(item.id)
+        const fileJudgeShown = (reviewFile?.items ?? []).filter((item) => !isOpaque(item) && inView(item)).length
         const batchOpaqueAll = (reviewData?.files ?? []).some((file) => file.items.some(isOpaque))
         const fileOpaqueAll = (reviewFile?.items ?? []).filter(isOpaque)
-        const viewMode = (compareRows === 'judge' && fileJudgeView === 0) || (compareRows === 'opaque' && !batchOpaqueAll) ? 'all' : compareRows
+        const viewMode = (compareRows === 'judge' && fileJudgeShown === 0) || (compareRows === 'opaque' && !batchOpaqueAll) ? 'all' : compareRows
         const pane = () => {
           if (!selected) return h('p', { className: 'ma-empty' }, t('ws.cmp.pick'))
           if (selected.reviewOnly) {
@@ -6636,12 +6811,14 @@ window.__ModuleLoader__.load({
             // Still nowhere: show the rows of the item's fields, so what is under
             // review is always visible (original and result side by side).
             if (at < 0) {
-              const fields = new Set([...(item.fields ?? []), ...(item.field ? [item.field] : [])])
-              if (fields.size) {
+              // The exact rows when the item names them, else its fields.
+              const ids = item.segments?.length ? new Set(item.segments.map(String)) : null
+              const fields = new Set([...(item.fields ?? fieldsOfItem(item)), ...(item.field ? [item.field] : [])])
+              if (ids || fields.size) {
                 const places = []
                 const longOnly = READ_REVIEW.has(item.code)
                 rows.forEach((change, index) => {
-                  if (!fields.has(String(change.field ?? '正文').split(' · ')[0])) return
+                  if (ids ? !ids.has(String(change.id)) : !fields.has(String(change.field ?? '正文').split(' · ')[0])) return
                   if (longOnly && !/^[A-Za-z0-9+/=_\-:.]{24,}$/.test(String(change.before ?? '').trim())) return
                   places.push(index)
                 })
@@ -6670,7 +6847,7 @@ window.__ModuleLoader__.load({
             }
             // Once handled, a mangled value may no longer be found (the pseudonym
             // was taken out): its outcome needs no card above the table.
-            if (at < 0) { if (!item.decision || showDecided) unlocated.push(!item.decision && !item.text && (item.code === 'embedded' || item.code === 'partial') ? { ...item, stale: true } : item); continue }
+            if (at < 0) { if (inView(item)) unlocated.push(!item.decision && !item.text && (item.code === 'embedded' || item.code === 'partial') ? { ...item, stale: true } : item); continue }
             hosts.set(at, [...(hosts.get(at) ?? []), item])
           }
           // Images and other unreadable content sit under the first row of
@@ -6734,7 +6911,7 @@ window.__ModuleLoader__.load({
           const mode = viewMode
           const indexed = rows.map((change, index) => ({ change, index }))
           const visible = mode === 'judge'
-            ? indexed.filter(({ index }) => (hosts.get(index) ?? []).some((item) => showDecided || !item.decision) || (alsoRows.has(index) && (showDecided || !alsoRows.get(index).decision)))
+            ? indexed.filter(({ index }) => (hosts.get(index) ?? []).some(inView) || (alsoRows.has(index) && inView(alsoRows.get(index))))
             : mode === 'opaque' ? indexed.filter(({ index }) => opHosts.has(index) || opAlso.has(index))
               : mode === 'changed' ? indexed.filter(({ change, index }) => !change.same || change.flagged || hosts.has(index)) : indexed
           const judgeFlags = openHere.filter((item) => item.text).map((item) => item.text)
@@ -6789,7 +6966,7 @@ window.__ModuleLoader__.load({
                     ]
                   }
                   const out = [h('tr', { key: rowKey, id: number !== null ? `ws-row-${number}` : undefined, className: `${change.same ? 'ws-cmp-same' : ''}${flaggedRow ? ' ws-cmp-flagged' : ''}${here.length ? ' ws-cmp-hosted' : ''}${jumpRow !== null && number === jumpRow ? ' ws-cmp-jumped' : ''}` }, cells)]
-                  if (also && !here.length && !byField.has(also.id) && also.code !== 'embedded' && also.code !== 'partial' && (!also.decision || showDecided) && (mode === 'judge' || mode === 'all' || mode === 'changed')) {
+                  if (also && !here.length && !byField.has(also.id) && also.code !== 'embedded' && also.code !== 'partial' && inView(also) && (mode === 'judge' || mode === 'all' || mode === 'changed')) {
                     out.push(h('tr', { key: `${rowKey}-also`, className: 'ws-cmp-actrow' },
                       h('td', { className: 'ws-cmp-no' }),
                       h('td', { colSpan: 3 }, h('div', { className: 'ws-rv-also' }, also.decision ? t('ws.rv.alsoDone', { code: codeLabel(also) }) : t('ws.rv.alsoHere', { code: codeLabel(also) })))))
@@ -7624,7 +7801,7 @@ window.__ModuleLoader__.load({
       const tabOn = (id) => (id === 'line' ? view === 'line' : view === 'drawer' && drawer === id)
       const openTab = (id) => {
         if (id === 'line') { setView(id); return }
-        if (id === 'review') { if (adviceRunId) openCompare({ filter: reviewOpen > 0 ? 'review' : null }); return }
+        if (id === 'review') { if (adviceRunId) openCompare(); return }
         if (id === 'log' || id === 'calls') { followLog.current = true; setLogPinned(false) }
         setDrawer(id)
         setView('drawer')

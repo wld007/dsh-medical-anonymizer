@@ -203,7 +203,7 @@ async function testFieldBatches() {
     assert.deepEqual(splitListIssues([{ segment: 'num:a#0', type: '电话', text: '11；22' }], batch).map((issue) => issue.text), ['11', '22'])
     assert.deepEqual(splitListIssues([{ segment: 's1', type: '姓名', text: '好；再见' }], batch).map((issue) => issue.text), ['好；再见'])
     assert.deepEqual(fieldGroup('unreadable').actions, ['accept'])
-    assert.deepEqual(fieldGroup('model-unlocated').actions, ['replace', 'allow', 'accept'])
+    assert.deepEqual(fieldGroup('model-unlocated').actions, ['replace', 'span', 'allow', 'accept'])
     assert.equal(fieldGroup('opaque'), null)
   })
 

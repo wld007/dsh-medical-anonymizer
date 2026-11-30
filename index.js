@@ -7,7 +7,7 @@
 import { execFile } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { createService } from './lib/service.js'
+import { createService, promptTexts } from './lib/service.js'
 import { parseAnonymizeArgs } from './lib/command.js'
 
 /**
@@ -362,6 +362,8 @@ export function apply(ctx, config = {}) {
           return { ok: true, value: service.configInfo() }
         case 'ping':
           return { ok: true, value: await service.ping(request) }
+        case 'prompts':
+          return { ok: true, value: promptTexts() }
         case 'list':
           return { ok: true, value: await service.list() }
         case 'status':
