@@ -6,9 +6,11 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { classifyColumns, identificationLevel, measure, requiredK } from '../lib/assess.js'
+import { createHash } from 'node:crypto'
+import { assessBatch, classifyColumns, identificationLevel, measure, requiredK } from '../lib/assess.js'
+import { renderMarkdown } from '../lib/report.js'
 import { normalizePolicyPatch, resolvePolicy } from '../lib/policy.js'
-import { runBatch } from '../lib/pipeline.js'
+import { createModelMemo, hashFile, runBatch } from '../lib/pipeline.js'
 import { readZip } from '../lib/zip.js'
 
 // Required K from S and E: 1/5 → 5, 1/20 → 20, E = 2 halves it.
@@ -139,6 +141,52 @@ assert.equal(identificationLevel({ datasets: [], unstructured: { text: 0 } }, { 
       const { mode } = await stat(batch.formalReport.path)
       assert.equal(mode & 0o777, 0o600)
     }
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+}
+
+// Counted per class, not per row: reordered headers pool into one dataset,
+// rows without a person key count one each, too-large files are listed.
+{
+  const tmp = await mkdtemp(join(tmpdir(), 'assess-tally-'))
+  try {
+    await writeFile(join(tmp, 'a.csv'), '身份证号,性别,年龄\nP1,男,40\nP1,男,40\nP2,男,40\n,女,50\n,女,50\n')
+    await writeFile(join(tmp, 'b.csv'), '年龄,性别,身份证号\n50,女,P3\n40,男,P4\n')
+    await writeFile(join(tmp, 'big.csv'), '性别,年龄\n' + '男,40\n'.repeat(200))
+    const files = ['a.csv', 'b.csv', 'big.csv'].map((relPath) => ({ relPath, status: 'completed' }))
+    const result = await assessBatch({ outputDir: tmp, files, assessment: { scene: 'public' }, maxFileBytes: 200 })
+    assert.equal(result.unstructured.tooLarge, 1)
+    assert.equal(result.datasets.length, 1)
+    const [dataset] = result.datasets
+    assert.equal(dataset.files, 2)
+    assert.equal(dataset.records, 7)
+    assert.equal(dataset.persons, 4)
+    assert.equal(dataset.classes, 2)
+    // 男/40: P1, P2, P4 → 3; 女/50: two rows without key + P3 → 3.
+    assert.equal(dataset.k, 3)
+    // Dropping either column leaves the same two classes.
+    assert.equal(dataset.bestDrop.k, 3)
+    const md = renderMarkdown({ id: 't', status: 'completed', startedAt: '', inputDir: tmp, files: [], totals: {}, warnings: [], assessment: result })
+    assert.match(md, /1 个文件超过 \d+ MB，未参与 K 值计算/)
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+}
+
+// Shared model answers: shrink() halves; file hashes read in pieces.
+{
+  const memo = createModelMemo(10)
+  for (let i = 0; i < 8; i += 1) memo.set(`k${i}`, [i])
+  memo.shrink()
+  assert.equal(memo.size, 4)
+  assert.equal(memo.get('k0'), undefined)
+  assert.deepEqual(memo.get('k7'), [7])
+  const tmp = await mkdtemp(join(tmpdir(), 'assess-hash-'))
+  try {
+    const bytes = Buffer.alloc(3 * 1024 * 1024 + 7, 'x')
+    await writeFile(join(tmp, 'f'), bytes)
+    assert.equal(await hashFile(join(tmp, 'f')), createHash('sha256').update(bytes).digest('hex'))
   } finally {
     await rm(tmp, { recursive: true, force: true })
   }

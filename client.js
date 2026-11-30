@@ -236,6 +236,7 @@ window.__ModuleLoader__.load({
       'ws.as.datasets': '数据集',
       'ws.as.drop': '影响最大：「{column}」，去掉或泛化后 K = {k}',
       'ws.as.unstructured': '{n} 个自由文本文件未计算 K 值',
+      'ws.as.tooLarge': '{n} 个文件过大，未计算 K 值',
       'ws.as.draftNote': '有待复核项：当前是复核前的初稿，复核全部完成后按最终数据重新评估并更新报告。',
       'ws.as.open': '打开 Word 报告',
       'ws.as.reveal': '在访达中显示',
@@ -1272,6 +1273,7 @@ window.__ModuleLoader__.load({
       'ws.as.datasets': 'Datasets',
       'ws.as.drop': 'Largest effect: "{column}"; without it (or generalized) K = {k}',
       'ws.as.unstructured': '{n} free-text files not included in K',
+      'ws.as.tooLarge': '{n} files too large, not included in K',
       'ws.as.draftNote': 'Items await review: this is a draft; the assessment and report are redone on the final data once review is complete.',
       'ws.as.open': 'Open Word report',
       'ws.as.reveal': 'Show in Finder',
@@ -7722,6 +7724,7 @@ window.__ModuleLoader__.load({
           !item.pass && item.bestDrop ? h('div', { style: { fontSize: 11, color: RED } }, t('ws.as.drop', { column: item.bestDrop.column, k: item.bestDrop.k })) : null)))))
         }
         if (as.unstructured?.text) out.push(h('p', { key: 'un', className: 'wd-desc', style: { margin: 0 } }, t('ws.as.unstructured', { n: as.unstructured.text })))
+        if (as.unstructured?.tooLarge) out.push(h('p', { key: 'big', className: 'wd-desc', style: { margin: 0 } }, t('ws.as.tooLarge', { n: as.unstructured.tooLarge })))
         out.push(h('div', { key: 'btns', className: 'ma-actions', style: { flexWrap: 'wrap' } },
           h('button', { className: 'ma-btn ma-primary', onClick: () => openFormal({ open: true }) }, t('ws.as.open')),
           h('button', { className: 'ma-btn ma-small', onClick: () => openFormal({ open: true, reveal: true }) }, t('ws.as.reveal')),
