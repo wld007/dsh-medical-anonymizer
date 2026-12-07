@@ -46,6 +46,9 @@ window.__ModuleLoader__.load({
       'rules.formatAfter': '按字段名（列名、JSON 键名）认出的值，校验更宽：如医院只排除机构类别和科室，病历号允许 3 位。',
       'rules.skipFields': '不处理的字段（列名或 JSON 键名，不区分大小写，如 ADMN_BED_NO；这些字段原样输出）',
       'rules.assessTitle': '匿名化效果评估（K 匿名）',
+      'rules.assessOn': '批次结束后做匿名化效果评估（默认关闭）',
+      'rules.assessOnHint': '开启后，每个批次结束时计算 K 匿名值和 A = K × S × E，写进报告并生成 Word 版评估报告；流水线图上显示「效果评估」一站。',
+      'rules.assessOffHint': '关闭时不做这一步：报告里没有评估章节，不生成 Word 评估报告，流水线图上也不显示「效果评估」。已经做过评估的旧批次不受影响。',
       'rules.assessHint': '批次完成后，报告按 K 匿名值结合使用场景和流通环境计算匿名化程度 A = K × S × E，A ≥ 1 为达标。K 是交付数据中准标识符组合相同的最少人数（只对 csv、xlsx、JSON 记录和 DICOM 计算），S 由使用场景决定，E 是环境系数。',
       'rules.assessScene': '使用场景（场景系数 S）',
       'rules.assessEnv': '环境系数 E（0.1–10，中间值 1；流通环境的技术与管理保障能力越强越大）',
@@ -393,6 +396,8 @@ window.__ModuleLoader__.load({
       'wd.aMem': '堆内存已用 {pct}%',
       'wd.aMemSub': '超过 70% 时暂停接新文件；可调小每组文件数',
       'wd.aJudge': '需你判断 {n} 项',
+      'wd.aSuspicious': '可疑替换 {n} 项',
+      'wd.aSuspiciousSub': '被当成人名替换、但不像人名的值，点此查看并整批还原',
       'wd.aOpaque': '待复核 {n} 项',
       'wd.aReviewSub': '点此打开比对与复核',
       'wd.aModelFail': '{role}失败率 {pct}%',
@@ -737,6 +742,8 @@ window.__ModuleLoader__.load({
       'ws.op.stepCheck': '程序检查',
       'ws.op.toPerson': '转人工',
       'ws.op.readDid': '无法解读这串内容，判断不了里面有没有标识符',
+      'ws.op.checkDid': '程序的「{check}」检查未通过（原因见上一行）',
+      'ws.op.structureHow': '这是整份文件写出时的检查：内嵌的编码内容（如 base64 里的 XML）解码后以文字保存，写回后再读出来和处理后的内容对不上，交付文件里这个字段可能和比对表里显示的处理结果不一致。下游用不到这个字段，可点「仅本次保留」放行；要稳妥，在设置里关闭「解码后保存」（保留原编码）后重跑这几个文件。',
       'ws.op.mangledHow': '请判断这整串是否指向具体的人：不指向（如检查单号、设备编号、流水号）→ 还原原值；指向（如病历号、证件号）→ 整值替换为对应类型；拿不准 → 仅本次保留。',
       'ws.op.unlocated': '原文中定位不到，转人工',
       'ws.op.format': '程序格式校验未过（{why}），转人工',
@@ -845,13 +852,36 @@ window.__ModuleLoader__.load({
       'ws.cmp.pick': '在左侧选择一个文件。',
       'ws.cmp.nochange': '该文件没有改动。',
       'ws.sus.head': '可疑替换 {n} 项：被当成人名替换、但不像人名的值',
-      'ws.sus.hint': '这些值以“姓名 / 医生”替换，但没有常见姓氏开头或是临床用词（如“脉搏”），很可能是误判。逐个确认：不是人名就点“全批次还原”，原文放回整个批次，并加入「不匹配的值」，以后不再替换。新版本起这类值只在被认出的位置替换，不再扩散到整个批次。',
+      'ws.sus.hint': '这些值以“姓名 / 医生”替换，但没有常见姓氏开头或是临床用词（如“脉搏”“口服”），很可能是误判。默认全部勾选；如果里面有真名（少见姓氏），取消勾选后再点“还原勾选的项”。还原会把原文放回整个批次，并加入「不匹配的值」，以后不再替换。',
+      'ws.sus.none': '这个批次没有可疑替换。',
+      'ws.sus.all': '全选',
+      'ws.sus.none2': '全不选',
+      'ws.sus.revertChosen': '还原勾选的 {n} 项（全批次）',
+      'ws.sus.progress': '正在还原：{done} / {total} 个文件',
+      'ws.sus.done': '已还原 {n} 个假名，共 {count} 处{tail}',
+      'ws.sus.failedTail': '；{n} 个文件处理失败',
+      'ws.sus.more': '只列出了前 {shown} 项（共 {total} 项）；还原后会显示下一批。',
+      'ws.cmp.f.suspicious': '可疑替换',
+      'ws.cmp.f.suspiciousHint': '被当成人名替换、但不像人名的值（如“脉搏”“口服”），可勾选后整批还原',
       'ws.sus.original': '原文',
       'ws.sus.pseudonym': '替换成',
       'ws.sus.count': '替换处数',
       'ws.sus.files': '文件数',
       'ws.sus.revert': '全批次还原',
       'ws.sus.revertHint': '把这个假名在整个批次还原为原文，并加入「不匹配的值」',
+      'ws.cmp.attrs': '显示 XML 属性（{n} 行）',
+      'ws.cmp.attrsHint': '解码出来的病历 XML 里，元素自带的编号、路径、控件名等属性（如 @logicalidpath、@idpath）默认不列出，只看正文；被替换过或有复核项的属性行照常显示',
+      'ws.cmp.whole': '整段对比',
+      'ws.cmp.wholeOld': '看整段对比 →',
+      'ws.cmp.wholeOldHint': '这一批的比对记录无法逐行对上这个解码字段，结果请在整段对比里看（直接读交付文件）',
+      'ws.cmp.wholeHint': '把这个字段解码后的全部内容左右并排对比（左：处理前，右：交付文件现在的内容）',
+      'ws.cmp.wholeTitle': '整段对比：{field}',
+      'ws.cmp.wholeBefore': '处理前（解码后，{n} 段）',
+      'ws.cmp.wholeAfter': '交付文件（解码后，{n} 段）',
+      'ws.cmp.wholeAttrs': '包括 XML 属性',
+      'ws.cmp.wholeClose': '关闭',
+      'ws.cmp.misaligned': '注意：这份文件里「解码后保存」的字段（字段名后带 base64›…› 的行），比对表的「结果」列可能错位，显示的是同一段内容里别的片段，不是这一行的处理结果。交付数据本身没问题；这是旧版本生成比对表时的问题，这个批次的比对表无法重建，新批次已修复。判断这些行时请只看「原文」。',
+      'ws.cmp.alsoHidden': '整字段的项每项只列出前 {shown} 行，另有 {n} 行同字段的值没有列出；切到「全部」可看完整。',
       'ws.cmp.judgeAbove': '待判断的项在表格里找不到对应的行，已列在上方；切到「全部」可以看整份文件。',
       'ws.cmp.judgeNone': '这份文件没有待判断的行；切到「全部」或「只看改动」查看。',
       'ws.cmp.field': '字段',
@@ -968,12 +998,14 @@ window.__ModuleLoader__.load({
       'ws.rv.unglued': '已还原 {count} 处',
       'ws.rv.ungluedWith': '同一个值已随另一项还原',
       'ws.rv.looseHead': '表格中找不到对应行的 {n} 项',
+      'ws.rv.fileHead': '关于整份文件的 {n} 项（不对应表格里的某一行）',
       'ws.rv.staleValue': '这个字段的各行原文和结果已经一致，说明已随同一个值的另一项还原',
       'ws.rv.settle': '标记为已处理',
       'ws.rv.gluedToken': '{token} 嵌在更长的值里',
       'ws.rv.gluedValue': '数字 / 日期值被替换了一部分',
       'ws.rv.alsoHere': '同一问题（{code}），在上方第一处统一处理',
-      'ws.rv.unreadableHow': '怎么处理：看上面这几行的原文（同一字段里的长字符串都已列出）。是编码、记录号这类不含身份信息的值，点「确认保留」；能看出姓名、证件号等，在那一行选中文字补替换。',
+      'ws.rv.keepReadHint': '看过这些行的原文，是编码、记录号这类不含身份信息的值就保留；能看出姓名、证件号等，在那一行选中文字补替换',
+      'ws.rv.unreadableHow': '怎么处理：看下面这几行的原文（只列出前几行，切到「全部」可看这个字段的所有长字符串）。是编码、记录号这类不含身份信息的值，点「确认保留」；能看出姓名、证件号等，在那一行选中文字补替换。',
       'ws.rv.alsoDone': '同一项（{code}）也改了这一行，结果见上方第一处',
       'ws.rv.absorb': '并入 {token}（删掉残留）',
       'ws.rv.absorbHint': '「{text}」紧挨着假名 {token}，是同一个值没替换完的部分（原文被标签或字段隔开）。删掉紧挨着假名的「{text}」，让假名代表整个值；文件里其他地方的「{text}」不动。',
@@ -1139,6 +1171,9 @@ window.__ModuleLoader__.load({
       'rules.formatAfter': 'Values found by field name (column / JSON key) pass a looser check: hospitals only exclude categories and departments, record numbers may have 3 characters.',
       'rules.skipFields': 'Fields left untouched (column or JSON key names, case-insensitive, e.g. ADMN_BED_NO; values are copied as-is)',
       'rules.assessTitle': 'Effect assessment (k-anonymity)',
+      'rules.assessOn': 'Assess the anonymization after each batch (off by default)',
+      'rules.assessOnHint': 'On: each batch ends with k-anonymity and A = K × S × E in the report, a Word assessment report, and the "Assessment" station on the line.',
+      'rules.assessOffHint': 'Off: no assessment step, no report section, no Word report, and no "Assessment" station on the line. Earlier batches that were assessed keep their results.',
       'rules.assessHint': 'After each batch the report computes the degree of anonymization A = K × S × E ; A ≥ 1 passes. K is the smallest number of people sharing one combination of quasi-identifiers in the delivered data (csv, xlsx, JSON records and DICOM only), S comes from the usage scenario, E is the environment coefficient.',
       'rules.assessScene': 'Usage scenario (scenario coefficient S)',
       'rules.assessEnv': 'Environment coefficient E (0.1–10, typical 1; higher for stronger technical and management safeguards)',
@@ -1486,6 +1521,8 @@ window.__ModuleLoader__.load({
       'wd.aMem': 'Heap at {pct}%',
       'wd.aMemSub': 'New files pause above 70 %; a smaller chunk size helps',
       'wd.aJudge': '{n} items need your judgement',
+      'wd.aSuspicious': '{n} suspicious replacements',
+      'wd.aSuspiciousSub': 'Values replaced as names that do not look like names; open to restore them',
       'wd.aOpaque': '{n} items to review',
       'wd.aReviewSub': 'Open comparison and review',
       'wd.aModelFail': '{role} failure rate {pct}%',
@@ -1830,6 +1867,8 @@ window.__ModuleLoader__.load({
       'ws.op.stepCheck': 'Program check',
       'ws.op.toPerson': 'to a person',
       'ws.op.readDid': 'cannot read this content, so cannot tell whether it holds identifiers',
+      'ws.op.checkDid': 'the program check "{check}" failed (see the line above)',
+      'ws.op.structureHow': 'A check of the whole file as written: embedded encoded content (XML inside base64 …) saved decoded does not read back as the processed text, so that field in the delivered file may differ from the processed result shown here. Keep it once if downstream does not need that field; to be safe, turn off "save decoded" in settings (keep the original encoding) and rerun these files.',
       'ws.op.mangledHow': 'Does the whole value point to a person? No (exam / device / serial number) → restore it; yes (record number, ID) → replace the whole value as that type; unsure → keep this once.',
       'ws.op.unlocated': 'not found in the text, to a person',
       'ws.op.format': 'program format check failed ({why}), to a person',
@@ -1938,13 +1977,36 @@ window.__ModuleLoader__.load({
       'ws.cmp.pick': 'Pick a file on the left.',
       'ws.cmp.nochange': 'No changes in this file.',
       'ws.sus.head': '{n} suspicious replacements: values replaced as names that do not look like names',
-      'ws.sus.hint': 'Replaced as a name or doctor, but without a common surname or a clinical word (e.g. 脉搏): likely false positives. Not a name? Restore it across the batch; it is also added to allowed values.',
+      'ws.sus.hint': 'Replaced as a name or doctor, but without a common surname or a clinical word (e.g. 脉搏): likely false positives. All are ticked; untick real names, then restore. Restoring puts the original back across the batch and adds it to allowed values.',
+      'ws.sus.none': 'No suspicious replacements in this batch.',
+      'ws.sus.all': 'All',
+      'ws.sus.none2': 'None',
+      'ws.sus.revertChosen': 'Restore {n} ticked (whole batch)',
+      'ws.sus.progress': 'Restoring: {done} / {total} files',
+      'ws.sus.done': 'Restored {n} pseudonyms, {count} places{tail}',
+      'ws.sus.failedTail': '; {n} files failed',
+      'ws.sus.more': 'Showing the first {shown} of {total}; the next ones appear after restoring.',
+      'ws.cmp.f.suspicious': 'Suspicious',
+      'ws.cmp.f.suspiciousHint': 'Values replaced as names that do not look like names; tick and restore across the batch',
       'ws.sus.original': 'Original',
       'ws.sus.pseudonym': 'Replaced with',
       'ws.sus.count': 'Places',
       'ws.sus.files': 'Files',
       'ws.sus.revert': 'Restore in batch',
       'ws.sus.revertHint': 'Restore this pseudonym to the original across the batch and add it to allowed values',
+      'ws.cmp.attrs': 'Show XML attributes ({n} rows)',
+      'ws.cmp.attrsHint': 'Attributes of decoded record XML (ids, paths, control names such as @logicalidpath) are hidden to show the text; attribute rows that were replaced or hold a review item still show',
+      'ws.cmp.whole': 'Whole value',
+      'ws.cmp.wholeOld': 'See whole value →',
+      'ws.cmp.wholeOldHint': 'This batch\'s comparison cannot pair this decoded field row by row; see the whole value (read from the delivered file)',
+      'ws.cmp.wholeHint': 'Compare everything decoded from this field side by side (left: before, right: the delivered file now)',
+      'ws.cmp.wholeTitle': 'Whole value: {field}',
+      'ws.cmp.wholeBefore': 'Before (decoded, {n} pieces)',
+      'ws.cmp.wholeAfter': 'Delivered file (decoded, {n} pieces)',
+      'ws.cmp.wholeAttrs': 'Include XML attributes',
+      'ws.cmp.wholeClose': 'Close',
+      'ws.cmp.misaligned': 'Note: in fields of this file saved decoded (rows whose field shows base64›…›), the Result column may show another piece of the same content, not this row\'s result. The delivered data is fine; the comparison of this batch was built by an older version and cannot be rebuilt. Judge these rows by the Original column.',
+      'ws.cmp.alsoHidden': 'Field-wide items list only their first {shown} rows here; {n} more rows of those fields are not listed. Switch to "All" to see them.',
       'ws.cmp.judgeAbove': 'The items to judge have no matching row in the table; they are listed above. Switch to "All" to see the whole file.',
       'ws.cmp.judgeNone': 'No rows to judge in this file; switch to "All" or "Changed".',
       'ws.cmp.field': 'Field',
@@ -2061,11 +2123,13 @@ window.__ModuleLoader__.load({
       'ws.rv.unglued': 'Restored {count}',
       'ws.rv.ungluedWith': 'Already restored with another item on the same value',
       'ws.rv.looseHead': '{n} not found in the table',
+      'ws.rv.fileHead': '{n} about the whole file (no single row)',
       'ws.rv.staleValue': 'Original and result already match in every row of this field: restored with another item on the same value',
       'ws.rv.settle': 'Mark as handled',
       'ws.rv.gluedToken': '{token} sits inside a longer value',
       'ws.rv.gluedValue': 'Part of a number / date was replaced',
       'ws.rv.alsoHere': 'Same issue ({code}); handle it at its first place above',
+      'ws.rv.keepReadHint': 'Keep when the values in these rows are codes or record numbers with nothing identifying; if you see a name or ID number, select it in the row to replace it',
       'ws.rv.unreadableHow': 'How: look at the original values in the rows above. Codes or record numbers with nothing identifying: Keep. If you can see a name, ID number or similar, select it in the row to replace it.',
       'ws.rv.alsoDone': 'The same item ({code}) changed this row too; outcome at its first place above',
       'ws.rv.absorb': 'Merge into {token} (delete the rest)',
@@ -2309,9 +2373,13 @@ window.__ModuleLoader__.load({
       .ma-prompts{margin-top:8px;font-size:12px}
       .ma-prompts>summary{cursor:pointer;color:var(--dsw-alias-label-secondary);user-select:none}
       .ma-prompt{margin-top:8px}
-      .ws-sus{margin:6px 10px 0;padding:6px 10px;border-radius:7px;border:1px solid var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 7%,transparent);font-size:12px}
-      .ws-sus-head{font-weight:600;color:var(--dsw-alias-state-warn-primary)!important}
-      .ws-sus-body{max-height:320px;overflow:auto;margin-top:4px}
+      .ws-cmp-sus{overflow:auto}
+      .ws-sus{display:flex;flex-direction:column;gap:6px;padding:10px 12px;font-size:12px;min-height:0}
+      .ws-sus-top{display:flex;align-items:center;gap:12px}
+      .ws-sus-top>b{font-size:13px}
+      .ws-sus-body{flex:1;min-height:0;overflow:auto}
+      .ws-sus-body thead th{position:sticky;top:0;background:var(--dsw-alias-bg-base)}
+      .ws-sus-off td{opacity:.45}
       .ma-format-table{width:100%;margin:8px 0;border-collapse:collapse;font-size:12px}
       .ma-format-table th,.ma-format-table td{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid var(--dsw-alias-border-l2)}
       .ma-format-table td:first-child{white-space:nowrap;font-weight:600}
@@ -2356,6 +2424,17 @@ window.__ModuleLoader__.load({
       .ma-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-label-secondary);word-break:break-all}
       .ma-empty{font-size:13px;color:var(--dsw-alias-label-secondary);margin:0}
       .ma-banner{border:1px solid var(--dsw-alias-state-error-primary);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--dsw-alias-state-error-primary)}
+      .ws-cmp-attrs{font-size:12px;margin-left:8px}
+      .ws-cmp-whole{display:none;margin-left:6px;font-size:11px}
+      .ws-cmp-table tr:hover .ws-cmp-whole{display:inline}
+      .ws-mx.ws-whole{position:fixed;left:4vw;top:6vh;width:92vw;height:86vh;max-width:none;display:flex;flex-direction:column;gap:8px;z-index:60}
+      .ws-whole-head{display:flex;align-items:center;gap:12px}
+      .ws-whole-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .ws-whole-cols>div{display:flex;flex-direction:column;min-height:0;gap:4px}
+      .ws-whole-pane{flex:1;min-height:0;overflow:auto;margin:0;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:12px;line-height:1.6}
+      .ws-whole-pane del{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 18%,transparent);text-decoration:none}
+      .ws-whole-pane ins{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 22%,transparent);text-decoration:none}
+      .ws-cmp-misaligned{margin:6px 10px;border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 7%,transparent)}
       .ma-banner.ma-banner-info{border-color:var(--ws-accent, var(--dsw-alias-border-primary, #888));color:inherit}
       .ma-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
       .ma-select{height:28px;padding:0 6px}
@@ -3734,6 +3813,7 @@ window.__ModuleLoader__.load({
       const [trustHospital, setTrustHospital] = React.useState(true)
       const [imageCheckOn, setImageCheckOn] = React.useState(true)
       const [assessScene, setAssessScene] = React.useState('controlledTwo')
+      const [assessOn, setAssessOn] = React.useState(false)
       const [assessEnv, setAssessEnv] = React.useState(1)
       const [assessIgnoreText, setAssessIgnoreText] = React.useState('')
       const [assessExtraText, setAssessExtraText] = React.useState('')
@@ -3781,6 +3861,7 @@ window.__ModuleLoader__.load({
         setTrustHospital(info.trustAgreedHospital !== false)
         setImageCheckOn(info.imageCheck !== false)
         setAssessScene(info.assessScene ?? info.policySchema?.defaultScene ?? 'controlledTwo')
+        setAssessOn(info.assessEnabled === true)
         setAssessEnv(Number(info.assessEnvironment ?? 1))
         setAssessIgnoreText((info.assessIgnoreFields ?? []).join('\n'))
         setAssessExtraText((info.assessExtraFields ?? []).join('\n'))
@@ -3838,6 +3919,7 @@ window.__ModuleLoader__.load({
           || unwrapEncoded !== (config.unwrapEncoded !== false)
           || trustHospital !== (config.trustAgreedHospital !== false)
           || imageCheckOn !== (config.imageCheck !== false)
+          || assessOn !== (config.assessEnabled === true)
           || assessScene !== (config.assessScene ?? 'controlledTwo') || Number(assessEnv) !== Number(config.assessEnvironment ?? 1)
           || !sameList(assessIgnoreText, config.assessIgnoreFields) || !sameList(assessExtraText, config.assessExtraFields)
           || assessBasis.trim() !== String(config.assessBasis ?? '')],
@@ -3902,6 +3984,7 @@ window.__ModuleLoader__.load({
             unwrapEncoded,
             trustAgreedHospital: trustHospital,
             imageCheck: imageCheckOn,
+            assessEnabled: assessOn,
             assessScene,
             assessEnvironment: Number(assessEnv),
             assessIgnoreFields: lines(assessIgnoreText),
@@ -4159,7 +4242,11 @@ window.__ModuleLoader__.load({
             h('div', {},
               h('h3', {}, t('rules.assessTitle')),
               h('p', { className: 'ma-hint' }, t('rules.assessHint')))),
-          h('div', { className: 'ma-grid' },
+          h('label', { className: 'ma-check' },
+            h('input', { type: 'checkbox', checked: assessOn, onChange: (event) => setAssessOn(event.target.checked) }),
+            t('rules.assessOn')),
+          h('p', { className: 'ma-hint' }, t(assessOn ? 'rules.assessOnHint' : 'rules.assessOffHint')),
+          assessOn ? h(React.Fragment, {}, h('div', { className: 'ma-grid' },
             h('label', { className: 'ma-field' }, t('rules.assessScene'),
               h('select', { className: 'ma-input', value: assessScene, onChange: (event) => setAssessScene(event.target.value) },
                 ...(schema.scenes ?? []).map((scene) => h('option', { key: scene.id, value: scene.id }, `${scene.share} · ${scene.label}（S = ${scene.factor}）`)))),
@@ -4191,7 +4278,7 @@ window.__ModuleLoader__.load({
             h('textarea', {
               className: 'ma-input ma-textarea', value: assessExtraText, spellCheck: false,
               onChange: (event) => setAssessExtraText(event.target.value),
-            })),
+            }))) : null,
         ),
         h('div', { className: 'ma-card' },
           h('div', { className: 'ma-block-head' },
@@ -4334,6 +4421,7 @@ window.__ModuleLoader__.load({
     // S01–S10 on the line; DICOM is a bypass (metadata only, no model).
     const STATIONS = ['prescan', 'read', 'discover', 'rules', 'blind', 'repair', 'rescan', 'pack', 'review', 'assess', 'deliver']
     const LOOP_STATIONS = new Set(['discover', 'rules', 'blind', 'repair'])
+    const HIDE_ASSESS = new Set(['assess'])
     // Identifiability level, four levels (GB/T 42460—2023; same rule as
     // lib/assess.js identificationLevel): null when not graded.
     function assessLevel(run) {
@@ -4507,10 +4595,12 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function IsoLine({ states, labels, load, belt, dicom, loopLabel, onStation, selected, dark = true, t }) {
+    function IsoLine({ states, labels, load, belt, dicom, loopLabel, onStation, selected, dark = true, hidden = null, t }) {
       const C = dark ? ISO_DARK : ISO_LIGHT
+      // Stations turned off (the effect assessment) are left out.
+      const SHOWN = hidden?.size ? STATIONS.filter((id) => !hidden.has(id)) : STATIONS
       // Spread over the same slab whatever the number of stations (11 now).
-      const STEP = Math.round(1080 / STATIONS.length)
+      const STEP = Math.round(1080 / SHOWN.length)
       const P = (x, y, z = 0) => [120 + x * 0.94 - y * 0.66, 236 + x * 0.26 + y * 0.58 - z]
       const pts = (list) => list.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
       const shade = (hex, f) => {
@@ -4530,7 +4620,7 @@ window.__ModuleLoader__.load({
       for (let i = -2; i <= 12; i += 1) { const a = P(i * 100, -120); const b = P(i * 100, 260); grid.push(h('line', { key: `gx${i}`, x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: C.grid })) }
       for (let j = -1; j <= 3; j += 1) { const a = P(-200, j * 100 - 20); const b = P(1200, j * 100 - 20); grid.push(h('line', { key: `gy${j}`, x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: C.grid })) }
       const pools = []
-      const stations = STATIONS.map((id, i) => {
+      const stations = SHOWN.map((id, i) => {
         const st = states[id] ?? 'idle'
         const x = i * STEP
         const y = 20
@@ -4754,6 +4844,13 @@ window.__ModuleLoader__.load({
     // Long strings / short tokens the plugin could not read: text in a field,
     // judged by looking at the values (with the items to judge, not images).
     const READ_REVIEW = new Set(['unreadable', 'opaque-token'])
+    // A value cut into a pseudonym and the rest of the original.
+    const MANGLED = new Set(['embedded', 'partial'])
+    // A comparison row that is an attribute inside decoded markup
+    // ("@logicalidpath · base64›utf8›xml›…").
+    const isDecodedAttr = (change) => /^@[^ ]+ · .*(?:xml|html)/.test(String(change?.field ?? ''))
+    // The decoded value a row belongs to ("12/DCMT_CTT#458" → "12/DCMT_CTT").
+    const decodedBase = (change) => { const id = String(change?.id ?? ''); const at = id.indexOf('#'); return at > 0 && String(change?.field ?? '').includes(' · ') ? id.slice(0, at) : null }
     // Embedded content (images, PDF, binary …) and batch-level items.
     const isImageLike = (code) => OPAQUE_REVIEW.has(code) && !READ_REVIEW.has(code)
 
@@ -5458,6 +5555,11 @@ window.__ModuleLoader__.load({
       const current = detail && detail.id === viewId ? detail : (runs.find((run) => run.id === viewId) ?? null)
       const running = current?.status === 'running'
       const anyRunning = Boolean(activeRunId)
+      // The effect-assessment station: shown for a batch that ran (or runs)
+      // the assessment; with no batch open, as the setting says.
+      const assessShown = current
+        ? Boolean(current.assessment) || current.config?.policy?.assessment?.enabled === true
+        : config?.assessEnabled === true
       const reportText = (current && reportCache.current.get(current.id)) ?? ''
 
       /** One folder (or file) chosen in the native picker, else the Harness picker; null when cancelled. */
@@ -5650,8 +5752,12 @@ window.__ModuleLoader__.load({
       const [recentDone, setRecentDone] = React.useState(() => new Set())
       // Suspicious replacements of the batch (names that are not names), by run.
       const [suspicious, setSuspicious] = React.useState({})
-      const [suspiciousOpen, setSuspiciousOpen] = React.useState(false)
+      // Pseudonyms unticked in the suspicious list (everything else is chosen).
+      const [suspiciousSkip, setSuspiciousSkip] = React.useState(() => new Set())
       const [suspiciousBusy, setSuspiciousBusy] = React.useState(null)
+      // Comparison: show the attributes of decoded markup; the whole-value view.
+      const [showAttrs, setShowAttrs] = React.useState(false)
+      const [wholeView, setWholeView] = React.useState(null) // { baseId, field, data | null, error, attrs }
       React.useEffect(() => { setRecentDone(new Set()) }, [compareSel, compareFilter, adviceRunId])
       // Before an action: every item still open may be settled by it.
       const holdOpenItems = () => setRecentDone((current) => new Set([...current, ...(reviewData?.files ?? []).flatMap((file) => file.items.filter((item) => !item.decision).map((item) => item.id))]))
@@ -6532,7 +6638,7 @@ window.__ModuleLoader__.load({
           : READ_REVIEW.has(item.code)
             // Long strings that cannot be read: keep, for one file or the whole field.
             ? h(ScopedActions, { file, item, busy: reviewBusy !== null, scope: openInField(reviewData, item), decide: decideReview, decideField, buttons: [
-              { action: 'accept', label: t('ws.rv.keepOpaque'), title: t('ws.rv.keepHint') },
+              { action: 'accept', label: t('ws.rv.keepOpaque'), title: t('ws.rv.keepReadHint') },
             ] })
           : (item.code === 'embedded' || item.code === 'partial') && !item.text
             ? h(MangledActions, { file, item, busy: reviewBusy !== null, decide: decideReview, decideField })
@@ -6592,7 +6698,7 @@ window.__ModuleLoader__.load({
           item.field ? h('span', { className: 'ma-mono' }, item.field) : null,
           visionChip(item)),
         item.image && item.baseId ? h(OpaquePreview, { runId: adviceRunId, item, removed: item.decision?.action === 'remove', busy: reviewBusy !== null || !file.editable, onSplit: (removeIndexes) => decideReview(file, item, 'split', { removeIndexes }) })
-          : !item.baseId && (item.code === 'unreadable' || item.code === 'opaque-token') ? h('div', { className: 'ws-pv-note' }, item.detail, h('br'), h('b', {}, t('ws.rv.unreadableHow')))
+          : !item.baseId && (item.code === 'unreadable' || item.code === 'opaque-token') ? h('div', { className: 'ws-pv-note' }, item.detail)
             : h('div', { className: 'ws-pv-note' }, item.detail, keepNeedsConfirm(item) && !item.decision ? h('div', { className: 'ws-rv-warn' }, t('ws.rv.unreadWarn')) : null),
         reviewActions(file, item))
       // Both models' opinions, round by round (cross-checked items).
@@ -6626,8 +6732,13 @@ window.__ModuleLoader__.load({
           }
         }
         return {
-          rows: [{ round: item.round ?? null, lastRound: item.lastRound ?? null, legacy: Boolean(item.round && !item.lastRound), span: READ_REVIEW.has(item.code) && !item.text ? t('ws.op.readDid') : item.detail, text: t('ws.op.toPerson'), tone: 'disputed' }],
-          how: READ_REVIEW.has(item.code) ? t('ws.rv.unreadableHow') : null,
+          rows: [{
+            round: item.round ?? null, lastRound: item.lastRound ?? null, legacy: Boolean(item.round && !item.lastRound),
+            // The item's line above already quotes the check's sentence.
+            span: READ_REVIEW.has(item.code) && !item.text ? t('ws.op.readDid') : item.text ? item.detail : t('ws.op.checkDid', { check: codeLabel(item) }),
+            text: t('ws.op.toPerson'), tone: 'disputed',
+          }],
+          how: null,
         }
       }
       const processBlock = (item) => (item.decision ? null : opinions(item))
@@ -6656,12 +6767,16 @@ window.__ModuleLoader__.load({
           item.type ? h('b', {}, item.type) : null,
           item.text ? h('mark', { className: 'ws-rv-text' }, item.text)
             : item.stale ? h('span', { className: 'ws-rv-why' }, t('ws.rv.staleValue'))
-            : READ_REVIEW.has(item.code) ? h('span', { className: 'ws-rv-why' }, item.detail)
+            : READ_REVIEW.has(item.code) || !MANGLED.has(item.code) ? h('span', { className: 'ws-rv-why' }, item.detail)
             : item.token ? h('span', { className: 'ws-rv-why' }, t('ws.rv.gluedToken', { token: item.token }), item.places > 1 ? h('em', { className: 'ws-rv-rows' }, t('ws.rv.rowsHere', { n: item.places })) : null)
               : h('span', { className: 'ws-rv-why' }, t('ws.rv.gluedValue'), item.places > 1 ? h('em', { className: 'ws-rv-rows' }, t('ws.rv.rowsHere', { n: item.places })) : null),
           h('span', { className: 'wd-sp' }),
           reviewActions(file, item)),
         processBlock(item))
+
+      // About the whole file, not a value in it (structure check, read
+      // error, a model call that failed): no row to stand under.
+      const fileLevel = (item) => !item.text && !MANGLED.has(item.code) && !READ_REVIEW.has(item.code) && !item.segments?.length && !item.fields?.length
 
       // One file's review items: what needs a human judgement first, then the
       // content that cannot be checked (images …) folded into one bar.
@@ -6675,7 +6790,7 @@ window.__ModuleLoader__.load({
         const unfolded = opaqueOpen[file.relPath] ?? Boolean(file.batch)
         return h(React.Fragment, {},
           judge.length ? h('div', { className: 'ws-rv-loose' },
-            h('div', { className: 'ws-rv-loose-h' }, t('ws.rv.looseHead', { n: judge.filter((item) => !item.decision).length || judge.length })),
+            h('div', { className: 'ws-rv-loose-h' }, t(judge.every(fileLevel) ? 'ws.rv.fileHead' : 'ws.rv.looseHead', { n: judge.filter((item) => !item.decision).length || judge.length })),
             judge.map((item) => reviewInline(file, item))) : null,
           opaque.length ? h('div', { className: 'ws-cmp-review ws-rv-opaque' },
             h('div', { className: 'ws-rv-head' },
@@ -6736,51 +6851,121 @@ window.__ModuleLoader__.load({
       // Values replaced as names that do not look like names ("脉搏"): listed
       // above the comparison, each restorable across the batch in one go.
       React.useEffect(() => {
-        if (!compareOpen || !adviceRunId || suspicious[adviceRunId] !== undefined) return
+        const status = current?.status
+        if (!adviceRunId || suspicious[adviceRunId] !== undefined || !['review', 'completed'].includes(status)) return
         setSuspicious((map) => ({ ...map, [adviceRunId]: null }))
         call('suspicious', { runId: adviceRunId }).then(
           (value) => setSuspicious((map) => ({ ...map, [adviceRunId]: value })),
           () => setSuspicious((map) => ({ ...map, [adviceRunId]: { items: [] } })))
-      }, [compareOpen, adviceRunId])
-      async function revertSuspicious(entry) {
+      }, [adviceRunId, current?.status])
+      React.useEffect(() => { setSuspiciousSkip(new Set()) }, [adviceRunId])
+      // Restore the chosen pseudonyms across the batch in one pass, with
+      // progress; their originals go to the allow list.
+      async function revertSuspicious(entries) {
         if (anyRunning) { setReviewNote({ ok: false, text: t('ws.rv.runningHint') }); return }
-        setSuspiciousBusy(entry.pseudonym)
+        if (entries.length === 0) return
+        const runId = adviceRunId
+        setSuspiciousBusy({ done: 0, total: 0 })
         setReviewNote(null)
+        const stopped = { value: false }
+        const poll = setInterval(async () => {
+          try {
+            const job = await call('reviewFieldProgress', { runId })
+            if (!stopped.value && job?.kind === 'revert' && job.state === 'running') setSuspiciousBusy({ done: job.done, total: job.total })
+          } catch { /* next tick */ }
+        }, 1000)
         try {
-          const result = await call('manualEdit', { runId: adviceRunId, relPath: '', action: 'revert', text: entry.pseudonym, scope: 'batch' })
-          if (config && result.original) await saveAndReload({ allowValues: [...new Set([...(config.allowValues ?? []), result.original])] })
-          setReviewNote({ ok: true, text: t('ws.mx.reverted', { token: entry.pseudonym, count: result.count, files: result.files }) })
-          setSuspicious((map) => ({ ...map, [adviceRunId]: { ...map[adviceRunId], items: (map[adviceRunId]?.items ?? []).filter((item) => item.pseudonym !== entry.pseudonym) } }))
+          const result = await call('revertMany', { runId, pseudonyms: entries.map((entry) => entry.pseudonym) })
+          stopped.value = true
+          if (config && result.originals?.length) await allowLater(result.originals)
+          setReviewNote({ ok: !result.failed, text: t('ws.sus.done', { n: result.reverted, count: result.count, tail: result.failed ? t('ws.sus.failedTail', { n: result.failed }) : '' }) })
+          // The list again from the host: reverted ones are gone, the next ones come in.
+          try { const value = await call('suspicious', { runId }); setSuspicious((map) => ({ ...map, [runId]: value })) } catch { /* keep the old list */ }
+          setSuspiciousSkip(new Set())
           setCompareFiles({})
-          if (typeof compareSel === 'number') await loadCompareFile(adviceRunId, compareSel, true)
-          forgetReport(adviceRunId)
+          if (typeof compareSel === 'number') await loadCompareFile(runId, compareSel, true)
+          forgetReport(runId)
         } catch (cause) {
           setReviewNote({ ok: false, text: message(cause) })
         } finally {
+          stopped.value = true
+          clearInterval(poll)
           setSuspiciousBusy(null)
         }
       }
-      const suspiciousBar = () => {
+      const suspiciousCount = () => (adviceRunId ? suspicious[adviceRunId]?.total ?? suspicious[adviceRunId]?.items?.length ?? 0 : 0)
+      // The list as a view of the comparison page (left filter "可疑替换").
+      const suspiciousPanel = () => {
         const data = adviceRunId ? suspicious[adviceRunId] : null
-        const items = data?.items ?? []
-        if (items.length === 0) return null
+        if (data === null || data === undefined) return h('p', { className: 'ma-empty' }, t('detail.loading'))
+        const items = data.items ?? []
+        if (items.length === 0) return h('p', { className: 'ma-empty' }, t('ws.sus.none'))
+        const chosen = items.filter((entry) => !suspiciousSkip.has(entry.pseudonym))
+        const busy = suspiciousBusy !== null
+        const toggle = (token) => { const next = new Set(suspiciousSkip); if (next.has(token)) next.delete(token); else next.add(token); setSuspiciousSkip(next) }
         return h('div', { className: 'ws-sus' },
-          h('button', { type: 'button', className: 'ma-link ws-sus-head', onClick: () => setSuspiciousOpen(!suspiciousOpen) },
-            `${suspiciousOpen ? '▾' : '▸'} ${t('ws.sus.head', { n: data.total ?? items.length })}`),
-          suspiciousOpen ? h('div', { className: 'ws-sus-body' },
-            h('p', { className: 'ma-hint' }, t('ws.sus.hint')),
+          h('div', { className: 'ws-sus-top' },
+            h('b', {}, t('ws.sus.head', { n: data.total ?? items.length })),
+            h('span', { className: 'wd-sp' }),
+            h('button', { type: 'button', className: 'ma-link', disabled: busy, onClick: () => setSuspiciousSkip(new Set()) }, t('ws.sus.all')),
+            h('button', { type: 'button', className: 'ma-link', disabled: busy, onClick: () => setSuspiciousSkip(new Set(items.map((entry) => entry.pseudonym))) }, t('ws.sus.none2')),
+            h('button', { className: 'ma-btn ma-small ma-primary', disabled: busy || anyRunning || chosen.length === 0, title: t('ws.sus.revertHint'), onClick: () => revertSuspicious(chosen) },
+              busy ? t('ws.sus.progress', { done: suspiciousBusy.done, total: suspiciousBusy.total || '…' }) : t('ws.sus.revertChosen', { n: chosen.length }))),
+          h('p', { className: 'ma-hint' }, t('ws.sus.hint')),
+          h('div', { className: 'ws-sus-body' },
             h('table', { className: 'ma-format-table' },
-              h('thead', {}, h('tr', {}, ...['ws.sus.original', 'ws.sus.pseudonym', 'ws.sus.count', 'ws.sus.files', ''].map((key, index) => h('th', { key: index }, key ? t(key) : '')))),
-              h('tbody', {}, items.map((entry) => h('tr', { key: entry.pseudonym },
+              h('thead', {}, h('tr', {}, h('th', {}, ''), ...['ws.sus.original', 'ws.sus.pseudonym', 'ws.sus.count', 'ws.sus.files'].map((key) => h('th', { key }, t(key))))),
+              h('tbody', {}, items.map((entry) => h('tr', { key: entry.pseudonym, className: suspiciousSkip.has(entry.pseudonym) ? 'ws-sus-off' : '' },
+                h('td', {}, h('input', { type: 'checkbox', checked: !suspiciousSkip.has(entry.pseudonym), disabled: busy, onChange: () => toggle(entry.pseudonym) })),
                 h('td', {}, h('mark', { className: 'ws-rv-text' }, entry.original)),
                 h('td', { className: 'ma-mono' }, `${entry.pseudonym}（${entry.type}）`),
                 h('td', {}, String(entry.count)),
-                h('td', {}, String(entry.files)),
-                h('td', {}, h('button', {
-                  className: 'ma-btn ma-small', disabled: suspiciousBusy !== null || anyRunning, title: t('ws.sus.revertHint'),
-                  onClick: () => revertSuspicious(entry),
-                }, suspiciousBusy === entry.pseudonym ? t('save.saving') : t('ws.sus.revert'))))))),
-          ) : null)
+                h('td', {}, String(entry.files))))))),
+          (data.total ?? 0) > items.length ? h('p', { className: 'ma-hint' }, t('ws.sus.more', { shown: items.length, total: data.total })) : null)
+      }
+      // A whole decoded value side by side: the original pieces (from the
+      // comparison) and what the delivered file decodes to now.
+      async function openWhole(selected, baseId) {
+        if (!selected || !adviceRunId) return
+        setWholeView({ baseId, data: null, error: null, attrs: false })
+        try {
+          const value = await call('decodedField', { runId: adviceRunId, n: selected.n, baseId })
+          setWholeView((view) => (view?.baseId === baseId ? { ...view, data: value } : view))
+        } catch (cause) {
+          setWholeView((view) => (view?.baseId === baseId ? { ...view, error: message(cause) } : view))
+        }
+      }
+      const wholeModal = () => {
+        const view = wholeView
+        if (!view) return null
+        const close = () => setWholeView(null)
+        const pick = (list) => (list ?? []).filter((piece) => view.attrs || !String(piece.field ?? '').startsWith('@'))
+        let body
+        if (view.error) body = h('p', { className: 'ma-hint ma-error' }, view.error)
+        else if (!view.data) body = h('p', { className: 'ma-empty' }, t('detail.loading'))
+        else {
+          const before = pick(view.data.before).map((piece) => piece.text).join('\n')
+          const after = pick(view.data.after).map((piece) => piece.text).join('\n')
+          // Large values: side by side without word-level marks.
+          const ops = before.length + after.length <= 120000 ? diffTexts(before, after) : null
+          const pane = (side) => h('pre', { className: 'ws-whole-pane' }, ops
+            ? ops.filter((op) => op.t !== (side === 'before' ? 'ins' : 'del')).map((op, i) => (op.t === 'eq' ? h(React.Fragment, { key: i }, op.s) : h(side === 'before' ? 'del' : 'ins', { key: i }, op.s)))
+            : side === 'before' ? before : after)
+          body = h(React.Fragment, {},
+            view.data.note ? h('p', { className: 'ma-hint' }, view.data.note) : null,
+            h('div', { className: 'ws-whole-cols' },
+              h('div', {}, h('b', {}, t('ws.cmp.wholeBefore', { n: pick(view.data.before).length })), pane('before')),
+              h('div', {}, h('b', {}, t('ws.cmp.wholeAfter', { n: pick(view.data.after).length })), pane('after'))))
+        }
+        return h(React.Fragment, {},
+          h('div', { className: 'ws-mx-backdrop', onMouseDown: close }),
+          h('div', { className: 'ws-mx ws-whole', role: 'dialog' },
+            h('div', { className: 'ws-whole-head' },
+              h('b', {}, t('ws.cmp.wholeTitle', { field: view.data?.field ?? view.baseId })),
+              h('span', { className: 'wd-sp' }),
+              h('label', { className: 'ma-check' }, h('input', { type: 'checkbox', checked: view.attrs, onChange: (event) => setWholeView({ ...view, attrs: event.target.checked }) }), t('ws.cmp.wholeAttrs')),
+              h('button', { type: 'button', className: 'ma-btn ma-small', onClick: close }, t('ws.cmp.wholeClose'))),
+            body))
       }
 
       const manualPopover = () => {
@@ -6833,6 +7018,7 @@ window.__ModuleLoader__.load({
           : id === 'changed' ? entry.changed > 0
             : id === 'images' ? hasImages(entry.relPath)
               : id === 'unchecked' ? hasUnchecked(entry.relPath)
+              : id === 'suspicious' ? false
               : id === 'done' ? isDone(entry.relPath)
                 : isOpen(entry.relPath))
         // The open file stays listed after its last item is decided, until you move on.
@@ -7082,10 +7268,26 @@ window.__ModuleLoader__.load({
           const openOpaque = opaqueItems.filter((item) => !item.decision)
           const mode = viewMode
           const indexed = rows.map((change, index) => ({ change, index }))
+          // Items about a whole field (413 unreadable strings …) list only a few
+          // of their rows in the judgement view; the full view has them all.
+          const ALSO_SHOWN = 3
+          const alsoSeen = new Map() // item id -> rows listed
+          const hiddenAlso = new Map() // item id -> rows not listed
+          // Unchanged attributes of decoded markup are noise unless asked for;
+          // a row that holds a review item or a replacement always shows.
+          const attrNoise = ({ change, index }) => !showAttrs && change.same && isDecodedAttr(change) && !hosts.has(index) && !alsoRows.has(index) && !change.flagged
           const visible = mode === 'judge'
-            ? indexed.filter(({ index }) => (hosts.get(index) ?? []).some(inView) || (alsoRows.has(index) && inView(alsoRows.get(index))))
+            ? indexed.filter(({ index }) => {
+              if ((hosts.get(index) ?? []).some(inView)) return true
+              const also = alsoRows.get(index)
+              if (!also || !inView(also)) return false
+              const seen = alsoSeen.get(also.id) ?? 0
+              if (seen >= ALSO_SHOWN) { hiddenAlso.set(also.id, (hiddenAlso.get(also.id) ?? 0) + 1); return false }
+              alsoSeen.set(also.id, seen + 1)
+              return true
+            })
             : mode === 'opaque' ? indexed.filter(({ index }) => opHosts.has(index) || opAlso.has(index))
-              : mode === 'changed' ? indexed.filter(({ change, index }) => !change.same || change.flagged || hosts.has(index)) : indexed
+              : mode === 'changed' ? indexed.filter(({ change, index }) => !change.same || change.flagged || hosts.has(index)) : indexed.filter((row) => !attrNoise(row))
           const judgeFlags = openHere.filter((item) => item.text).map((item) => item.text)
           // Only rows holding a review item are clipped (they carry the expand link).
           const clipped = new Set([...hosts.keys(), ...(mode === 'opaque' ? opHosts.keys() : [])].map((index) => rows[index].id ?? index))
@@ -7121,10 +7323,22 @@ window.__ModuleLoader__.load({
                   const longest = Math.max(String(change.before ?? '').length, after.length)
                   const marks = here.length ? judgeFlags : []
                   let cells
-                  if (change.same) {
+                  const base = decodedBase(change)
+                  const wholeLink = base ? h('button', { type: 'button', className: 'ma-link ws-cmp-whole', title: t('ws.cmp.wholeHint'), onClick: () => openWhole(selected, base) }, t('ws.cmp.whole')) : null
+                  // An older comparison of a value saved decoded pairs its pieces
+                  // by number: the result shown may be another piece. Not shown;
+                  // the whole value read from the delivered file instead.
+                  if (base && data.misalignedDecoded) {
                     cells = [
                       noCell,
                       h('td', { key: 'f', className: 'ws-cmp-field' }, fieldCell(change)),
+                      h('td', { key: 's', className: 'ws-cmp-src' }, clip(marks.length ? markFlags(change.before, marks, `b${row}`) : change.before, longest, rowKey)),
+                      h('td', { key: 'd', className: 'ws-cmp-dst' }, h('button', { type: 'button', className: 'ma-link', title: t('ws.cmp.wholeOldHint'), onClick: () => openWhole(selected, base) }, t('ws.cmp.wholeOld'))),
+                    ]
+                  } else if (change.same) {
+                    cells = [
+                      noCell,
+                      h('td', { key: 'f', className: 'ws-cmp-field' }, fieldCell(change), wholeLink),
                       h('td', { key: 's', className: 'ws-cmp-src' }, clip(marks.length ? markFlags(change.before, marks, `b${row}`) : change.before, longest, rowKey)),
                       h('td', { key: 'd', className: 'ws-cmp-dst' }, clip(renderAfterCell(after, null, rowFlags, `s${row}`, onPseudo), longest, rowKey)),
                     ]
@@ -7132,7 +7346,7 @@ window.__ModuleLoader__.load({
                     const ops = diffTexts(change.before, after)
                     cells = [
                       noCell,
-                      h('td', { key: 'f', className: 'ws-cmp-field' }, fieldCell(change)),
+                      h('td', { key: 'f', className: 'ws-cmp-field' }, fieldCell(change), wholeLink),
                       h('td', { key: 's', className: 'ws-cmp-src' }, clip(ops.filter((op) => op.t !== 'ins').map((op, i) => op.t === 'del' ? h('del', { key: i }, op.s) : h(React.Fragment, { key: i }, marks.length ? markFlags(op.s, marks, `b${row}-${i}`) : op.s)), longest, rowKey)),
                       h('td', { key: 'd', className: 'ws-cmp-dst' }, clip(renderAfterCell(after, ops, rowFlags, `${row}-`, onPseudo), longest, rowKey)),
                     ]
@@ -7153,6 +7367,7 @@ window.__ModuleLoader__.load({
                   }
                   return out
                 }))),
+            hiddenAlso.size > 0 ? h('p', { className: 'ma-hint ws-cmp-alsohidden' }, t('ws.cmp.alsoHidden', { n: [...hiddenAlso.values()].reduce((sum, value) => sum + value, 0), shown: ALSO_SHOWN })) : null,
             visible.length > compareFrom + compareShow ? h('button', { className: 'ma-btn ma-small ws-cmp-more', onClick: () => setCompareShow(compareShow + 300) }, t('ws.cmp.more', { shown: compareFrom + compareShow, total: visible.length })) : null,
             selected.truncated ? h('p', { className: 'ma-hint' }, t('ws.cmp.truncated', { shown: selected.truncated, total: selected.total })) : null)
         }
@@ -7163,6 +7378,7 @@ window.__ModuleLoader__.load({
           if (event.key === 'ArrowUp' || event.key === 'k') { event.preventDefault(); go(-1) }
         } },
           manualPopover(),
+          wholeModal(),
           keepConfirm ? h(React.Fragment, {},
             h('div', { className: 'ws-mx-backdrop', onMouseDown: () => setKeepConfirm(null) }),
             h('div', { className: 'ws-mx ws-keep-confirm', role: 'alertdialog' },
@@ -7172,11 +7388,11 @@ window.__ModuleLoader__.load({
                 h('button', { className: 'ma-btn ma-small', onClick: () => setKeepConfirm(null) }, t('ws.mx.cancel')),
                 h('button', { className: 'ma-btn ma-small ma-danger', onClick: () => { const go = keepConfirm.go; setKeepConfirm(null); go() } }, t('ws.rv.keepConfirmDo'))))) : null,
           h('aside', { className: 'ws-cmp-side' },
-            h('div', { className: 'ws-cmp-filters' }, ['all', 'changed', 'images', 'unchecked', 'review', 'done'].map((id) => {
-              const n = list.filter((entry) => inFilter(entry, id)).length
+            h('div', { className: 'ws-cmp-filters' }, ['all', 'changed', 'images', 'unchecked', 'review', 'done', 'suspicious'].map((id) => {
+              const n = id === 'suspicious' ? suspiciousCount() : list.filter((entry) => inFilter(entry, id)).length
               return h('button', {
-                key: id, type: 'button', className: `ws-cmp-filter ws-cmp-filter-${id}${compareFilter === id ? ' ws-on' : ''}`, disabled: (id === 'images' || id === 'done' || id === 'unchecked') && n === 0 && compareFilter !== id,
-                title: id === 'images' ? t('ws.cmp.f.imagesHint') : id === 'unchecked' ? t('ws.cmp.f.uncheckedHint') : id === 'done' ? t('ws.cmp.f.doneHint') : id === 'review' ? t('ws.cmp.f.reviewHint') : undefined,
+                key: id, type: 'button', className: `ws-cmp-filter ws-cmp-filter-${id}${compareFilter === id ? ' ws-on' : ''}`, disabled: (id === 'images' || id === 'done' || id === 'unchecked' || id === 'suspicious') && n === 0 && compareFilter !== id,
+                title: id === 'images' ? t('ws.cmp.f.imagesHint') : id === 'unchecked' ? t('ws.cmp.f.uncheckedHint') : id === 'done' ? t('ws.cmp.f.doneHint') : id === 'review' ? t('ws.cmp.f.reviewHint') : id === 'suspicious' ? t('ws.cmp.f.suspiciousHint') : undefined,
                 // Image files open in the image view; reviewed files show the decisions.
                 onClick: () => {
                   setCompareFilter(id)
@@ -7216,7 +7432,8 @@ window.__ModuleLoader__.load({
                     })()
                     : h('span', { className: 'ma-mono ws-cmp-n' }, String(entry.changed)))
             }))),
-          h('section', { className: 'ws-cmp-main' },
+          compareFilter === 'suspicious' ? h('section', { className: 'ws-cmp-main ws-cmp-sus' }, suspiciousPanel()) : null,
+          compareFilter === 'suspicious' ? null : h('section', { className: 'ws-cmp-main' },
             // Row 2: the open file and moving between files / items to judge.
             (() => {
               // Items to judge across the batch, in file-list order.
@@ -7291,7 +7508,11 @@ window.__ModuleLoader__.load({
                     },
                   },
                     h('span', {}, t('ws.cmp.jumpTo')),
-                    h('input', { name: 'row', type: 'text', inputMode: 'numeric', autoComplete: 'off', placeholder: '#', disabled: !data?.changes?.length }))),
+                    h('input', { name: 'row', type: 'text', inputMode: 'numeric', autoComplete: 'off', placeholder: '#', disabled: !data?.changes?.length })),
+                  // Attributes of decoded markup (ids, paths, control names): hidden by default.
+                  (data?.changes ?? []).some(isDecodedAttr) ? h('label', { className: 'ma-check ws-cmp-attrs', title: t('ws.cmp.attrsHint') },
+                    h('input', { type: 'checkbox', checked: showAttrs, onChange: (event) => setShowAttrs(event.target.checked) }),
+                    t('ws.cmp.attrs', { n: (data?.changes ?? []).filter(isDecodedAttr).length })) : null),
                 // Actions on images and other unreadable content, in the image view only.
                 viewMode === 'opaque' && batchOpaqueOpen.length ? h('div', { className: 'ws-cmp-act' },
                   h('div', { className: 'ws-cmp-scope', role: 'radiogroup', title: t('ws.cmp.scopeHint') }, ['file', 'batch'].map((id) => h('button', {
@@ -7855,6 +8076,9 @@ window.__ModuleLoader__.load({
       if (judgeOpen > 0) {
         alerts.push({ tone: 'warn', tag: '复核', onClick: () => openCompare({ filter: 'review' }), title: t('wd.aJudge', { n: judgeOpen }), sub: t('wd.aReviewSub') })
       }
+      if (suspiciousCount() > 0) {
+        alerts.push({ tone: 'warn', tag: '复核', onClick: () => openCompare({ filter: 'suspicious' }), title: t('wd.aSuspicious', { n: suspiciousCount() }), sub: t('wd.aSuspiciousSub') })
+      }
       if (imagesOpen.length > 0) {
         // Images: how many, and once read by the model, its suggestions.
         const job = reviewData?.imageCheck
@@ -8317,6 +8541,7 @@ window.__ModuleLoader__.load({
                   states: stationStates, labels: stationLabels, load, belt: running ? Math.min(30, inflight.length * 2) : 0,
                   dicom: dicomBypass, loopLabel: t('wd.loop', { rounds: Number(current?.config?.maxRounds ?? config?.maxRounds ?? 3) }),
                   selected: stationSel, onStation: (id) => setStationSel(stationSel === id ? null : id), dark: hostDark, t,
+                  hidden: assessShown ? null : HIDE_ASSESS,
                 }),
                 // Bottom-left: while running, the files in progress (name, station ·
                 // round, a thin progress bar); afterwards the last five finished.
@@ -8417,7 +8642,6 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'ws-lg-flag' }, t('ws.lg.flag')),
                 h('span', { className: 'ws-lg-sus' }, t('ws.lg.sus'))),
               h('span', { className: 'ws-lg-info', tabIndex: 0, title: `${t('ws.mx.tip')}\n${t('ws.cmp.keys')}` }, 'ⓘ')),
-            suspiciousBar(),
             compareBody()) : null,
           view === 'drawer' && !compareOpen ? h('section', { className: 'wd-full' },
             h('div', { className: 'ws-drawer-wrap', style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
