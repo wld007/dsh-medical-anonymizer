@@ -17,8 +17,11 @@ import { parseAnonymizeArgs } from './lib/command.js'
  * (Cmd/Shift-click). Returns [] on cancel.
  */
 function pickPaths(kind) {
+  if (process.platform === 'win32' && kind !== 'folder') return pickFilesWindows()
   if (process.platform !== 'darwin') {
-    return Promise.reject(new Error('多选目前只支持 macOS；请直接在输入框里填写完整路径'))
+    return Promise.reject(new Error(kind === 'folder'
+      ? '多选文件夹目前只支持 macOS；请直接在输入框里填写完整路径'
+      : '这台电脑上没有可用的文件选择窗口；请直接在输入框里填写完整路径'))
   }
   const what = kind === 'folder'
     ? 'choose folder with prompt "选择要匿名化的文件夹（可按住 ⌘ 多选同一目录下的多个）" with multiple selections allowed'
@@ -38,6 +41,36 @@ return out`
         return
       }
       resolve(String(stdout).split('\n').map((line) => line.trim().replace(/(.)\/$/, '$1')).filter(Boolean))
+    })
+  })
+}
+
+/**
+ * Native Windows file chooser (several files of one folder with Ctrl/Shift-
+ * click) through PowerShell's OpenFileDialog, kept on top of the browser.
+ * The script goes base64-encoded (UTF-16LE), so Chinese text survives; the
+ * paths come back one per line in UTF-8. Returns [] on cancel.
+ */
+function pickFilesWindows() {
+  const script = [
+    "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'",
+    'Add-Type -AssemblyName System.Windows.Forms',
+    '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+    '$owner = New-Object System.Windows.Forms.Form',
+    '$owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.StartPosition = "CenterScreen"; $owner.Size = New-Object System.Drawing.Size(1, 1); $owner.Opacity = 0',
+    '$owner.Show(); $owner.Activate()',
+    '$dialog = New-Object System.Windows.Forms.OpenFileDialog',
+    '$dialog.Multiselect = $true',
+    "$dialog.Title = '选择要匿名化的文件（txt/md/csv/json/xlsx/zip/DICOM，可按住 Ctrl 多选）'",
+    "$dialog.Filter = '所有文件|*.*|可处理的文件|*.txt;*.md;*.csv;*.json;*.xlsx;*.zip;*.dcm'",
+    'if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { foreach ($name in $dialog.FileNames) { [Console]::Out.WriteLine($name) } }',
+    '$owner.Close()',
+  ].join('\n')
+  const encoded = Buffer.from(script, 'utf16le').toString('base64')
+  return new Promise((resolve, reject) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { timeout: 10 * 60 * 1000, windowsHide: true, encoding: 'utf8' }, (error, stdout, stderr) => {
+      if (error) { reject(new Error(`无法打开文件选择窗口：${String(stderr || error.message).trim()}；请直接在输入框里填写完整路径`)); return }
+      resolve(String(stdout).split(/\r?\n/).map((line) => line.trim()).filter(Boolean))
     })
   })
 }
@@ -386,6 +419,10 @@ export function apply(ctx, config = {}) {
           return { ok: true, value: await service.compareFile(request.runId, request.n) }
         case 'reviewField':
           return { ok: true, value: await service.reviewField(request.runId, request.field, request.action, { type: typeof request.type === 'string' ? request.type : null, code: typeof request.code === 'string' ? request.code : null }) }
+        case 'decodedField':
+          return { ok: true, value: await service.decodedField(request.runId, request.n, request.baseId) }
+        case 'revertMany':
+          return { ok: true, value: await service.revertMany(request.runId, request.pseudonyms) }
         case 'suspicious':
           return { ok: true, value: await service.suspiciousReplacements(request.runId) }
         case 'reviewFieldProgress':
