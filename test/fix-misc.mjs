@@ -82,7 +82,7 @@ async function testReviewDedupe() {
   const run = await runBatch({
     inputDir: input,
     outputRoot: root,
-    options: { llm: verifierReporting(names), runId: 'dedupe', maxRounds: 1 },
+    options: { llm: verifierReporting(names), runId: 'dedupe', maxRounds: 1, policy: { assessEnabled: true } },
   })
 
   await check('#0 每个被盲审报出的不同值都有自己的复核项（2 字、3 字同掩码）', async () => {
@@ -244,6 +244,54 @@ async function testFieldBatches() {
     assert.deepEqual(scan('电话13800138000。').map((e) => e.text), ['13800138000'])
     for (const name of ['张三', '欧阳修', '卢佳豪', '艾力·买买提']) assert.equal(nameLike(name), true, name)
     for (const word of ['脉搏', '体温', '高血压', '左侧']) assert.equal(nameLike(word), false, word)
+  })
+
+  await check('比对表：解码后保存的值按文字对齐，不按序号错位', async () => {
+    const { alignUnits } = await import('../lib/pipeline.js')
+    const before = [
+      { id: '0/X#0', field: 'X · base64›xml', text: 'A1B2C3D4E5F6A7B8C9D0' },
+      { id: '0/X#1', field: 'X · base64›xml', text: '姓名' },
+      { id: '0/X#2', field: 'X · base64›xml', text: '张三' },
+      { id: '0/X#3', field: 'X · base64›xml', text: 'textbox_3' },
+      { id: '0/Y', field: 'Y', text: 'ok' },
+    ]
+    const after = [
+      { id: '0/X#0', field: 'X · xml', text: 'document' },
+      { id: '0/X#1', field: 'X · xml', text: 'A1B2C3D4E5F6A7B8C9D0' },
+      { id: '0/X#2', field: 'X · xml', text: '姓名' },
+      { id: '0/X#3', field: 'X · xml', text: '化名-1A2B3C' },
+      { id: '0/X#4', field: 'X · xml', text: 'textbox_3' },
+      { id: '0/Y', field: 'Y', text: 'ok' },
+    ]
+    const map = alignUnits(before, after)
+    assert.equal(map.get('0/X#0'), 'A1B2C3D4E5F6A7B8C9D0')
+    assert.equal(map.get('0/X#1'), '姓名')
+    assert.equal(map.get('0/X#2'), '化名-1A2B3C')
+    assert.equal(map.get('0/X#3'), 'textbox_3')
+    assert.equal(map.get('0/Y'), 'ok')
+  })
+
+  // Suspicious replacements: a clinical word taken as a doctor's name.
+  const sInput = join(tmp, 'sus-in')
+  const sRoot = join(tmp, 'sus-out')
+  await mkdir(sInput, { recursive: true })
+  await writeFile(join(sInput, 'a.txt'), '今日专科检查：未见异常。主治医师张建国查房。\n')
+  await writeFile(join(sInput, 'b.txt'), '入院后完善专科检查。\n')
+  await runBatch({ inputDir: sInput, outputRoot: sRoot, options: { runId: 'sus', maxRounds: 1, policy: { forceValues: ['医生:专科检查'] } } })
+  await check('可疑替换：不像人名的“医生”列出，勾选后一次还原全批次', async () => {
+    const ssvc = createService({ config: { outputRoot: sRoot }, defaultDirectory: tmp })
+    const listed = await ssvc.suspiciousReplacements('sus')
+    const hit = listed.items.find((entry) => entry.original === '专科检查')
+    assert.ok(hit, JSON.stringify(listed))
+    assert.equal(hit.files, 2)
+    const result = await ssvc.revertMany('sus', [hit.pseudonym])
+    assert.equal(result.reverted, 1)
+    assert.ok(result.count >= 2)
+    assert.deepEqual(result.originals, ['专科检查'])
+    const out = await outDirOf(sRoot, 'sus')
+    for (const name of ['a.txt', 'b.txt']) assert.ok((await readFile(outJoin(out, name), 'utf8')).includes('专科检查'), name)
+    const again = await ssvc.suspiciousReplacements('sus')
+    assert.ok(!again.items.some((entry) => entry.pseudonym === hit.pseudonym))
   })
 
   // Field-wide restore: each file edited once for all of its mangled items.
