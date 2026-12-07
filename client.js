@@ -869,8 +869,10 @@ window.__ModuleLoader__.load({
       'ws.sus.files': '文件数',
       'ws.sus.revert': '全批次还原',
       'ws.sus.revertHint': '把这个假名在整个批次还原为原文，并加入「不匹配的值」',
-      'ws.cmp.attrs': '显示 XML 属性（{n} 行）',
-      'ws.cmp.attrsHint': '解码出来的病历 XML 里，元素自带的编号、路径、控件名等属性（如 @logicalidpath、@idpath）默认不列出，只看正文；被替换过或有复核项的属性行照常显示',
+      'ws.cmp.attrs': '解码字段逐段显示（含 XML 属性，{n} 行）',
+      'ws.cmp.attrsHint': '默认每个解码字段（如 DCMT_CTT 里的病历）显示为一行解码后的全文；勾上后拆成一段段，包括元素的编号、路径等属性（如 @logicalidpath）',
+      'ws.cmp.wholeTag': '解码后全文',
+      'ws.cmp.wholeTagHint': '这个字段解码出来的病历正文（左：处理前；右：交付文件现在的内容），共 {n} 段；勾选上方「逐段显示」可看每一段和 XML 属性',
       'ws.cmp.whole': '整段对比',
       'ws.cmp.wholeOld': '看整段对比 →',
       'ws.cmp.wholeOldHint': '这一批的比对记录无法逐行对上这个解码字段，结果请在整段对比里看（直接读交付文件）',
@@ -1994,8 +1996,10 @@ window.__ModuleLoader__.load({
       'ws.sus.files': 'Files',
       'ws.sus.revert': 'Restore in batch',
       'ws.sus.revertHint': 'Restore this pseudonym to the original across the batch and add it to allowed values',
-      'ws.cmp.attrs': 'Show XML attributes ({n} rows)',
-      'ws.cmp.attrsHint': 'Attributes of decoded record XML (ids, paths, control names such as @logicalidpath) are hidden to show the text; attribute rows that were replaced or hold a review item still show',
+      'ws.cmp.attrs': 'Decoded fields piece by piece (with XML attributes, {n} rows)',
+      'ws.cmp.attrsHint': 'By default each decoded field (the record in DCMT_CTT …) is one row with its decoded text; tick to split it into pieces, attributes such as @logicalidpath included',
+      'ws.cmp.wholeTag': 'decoded text',
+      'ws.cmp.wholeTagHint': 'The record text decoded from this field (left: before; right: the delivered file now), {n} pieces; tick "piece by piece" above for every piece and attribute',
       'ws.cmp.whole': 'Whole value',
       'ws.cmp.wholeOld': 'See whole value →',
       'ws.cmp.wholeOldHint': 'This batch\'s comparison cannot pair this decoded field row by row; see the whole value (read from the delivered file)',
@@ -2425,6 +2429,9 @@ window.__ModuleLoader__.load({
       .ma-empty{font-size:13px;color:var(--dsw-alias-label-secondary);margin:0}
       .ma-banner{border:1px solid var(--dsw-alias-state-error-primary);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--dsw-alias-state-error-primary)}
       .ws-cmp-attrs{font-size:12px;margin-left:8px}
+      .ws-cmp-wholecell{max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+      .ws-cmp-wholecell del{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 18%,transparent);text-decoration:none}
+      .ws-cmp-wholetag{display:block;margin-top:2px;font-size:10.5px;color:var(--wd-ink3)}
       .ws-cmp-whole{display:none;margin-left:6px;font-size:11px}
       .ws-cmp-table tr:hover .ws-cmp-whole{display:inline}
       .ws-mx.ws-whole{position:fixed;left:4vw;top:6vh;width:92vw;height:86vh;max-width:none;display:flex;flex-direction:column;gap:8px;z-index:60}
@@ -5758,6 +5765,24 @@ window.__ModuleLoader__.load({
       // Comparison: show the attributes of decoded markup; the whole-value view.
       const [showAttrs, setShowAttrs] = React.useState(false)
       const [wholeView, setWholeView] = React.useState(null) // { baseId, field, data | null, error, attrs }
+      // Decoded values shown whole in the table: "run:n:base" -> { before, after } | { loading } | { error }.
+      const [wholeTexts, setWholeTexts] = React.useState({})
+      const wholeLoading = React.useRef(new Set())
+      // The deliverable changed (a decision, an edit): read the whole values again.
+      React.useEffect(() => { if (Object.keys(compareFiles).length === 0) setWholeTexts({}) }, [compareFiles])
+      async function loadWholeText(key, n, baseId) {
+        if (wholeLoading.current.has(key)) return
+        wholeLoading.current.add(key)
+        setWholeTexts((map) => ({ ...map, [key]: { loading: true } }))
+        try {
+          const value = await call('decodedField', { runId: adviceRunId, n, baseId })
+          setWholeTexts((map) => ({ ...map, [key]: value }))
+        } catch (cause) {
+          setWholeTexts((map) => ({ ...map, [key]: { error: message(cause) } }))
+        } finally {
+          wholeLoading.current.delete(key)
+        }
+      }
       React.useEffect(() => { setRecentDone(new Set()) }, [compareSel, compareFilter, adviceRunId])
       // Before an action: every item still open may be settled by it.
       const holdOpenItems = () => setRecentDone((current) => new Set([...current, ...(reviewData?.files ?? []).flatMap((file) => file.items.filter((item) => !item.decision).map((item) => item.id))]))
@@ -7276,7 +7301,7 @@ window.__ModuleLoader__.load({
           // Unchanged attributes of decoded markup are noise unless asked for;
           // a row that holds a review item or a replacement always shows.
           const attrNoise = ({ change, index }) => !showAttrs && change.same && isDecodedAttr(change) && !hosts.has(index) && !alsoRows.has(index) && !change.flagged
-          const visible = mode === 'judge'
+          const pieces = mode === 'judge'
             ? indexed.filter(({ index }) => {
               if ((hosts.get(index) ?? []).some(inView)) return true
               const also = alsoRows.get(index)
@@ -7288,6 +7313,68 @@ window.__ModuleLoader__.load({
             })
             : mode === 'opaque' ? indexed.filter(({ index }) => opHosts.has(index) || opAlso.has(index))
               : mode === 'changed' ? indexed.filter(({ change, index }) => !change.same || change.flagged || hosts.has(index)) : indexed.filter((row) => !attrNoise(row))
+          // A value decoded from inside a field (the EMR record in DCMT_CTT) is
+          // one row: its decoded text before and in the delivered file. Its
+          // pieces (attributes, text nodes) show one by one with the attribute
+          // switch. Review items of any piece sit under that row.
+          const groupOf = new Map() // base id -> row indexes
+          if (!showAttrs && mode !== 'opaque') rows.forEach((change, index) => { const base = decodedBase(change); if (base) { if (!groupOf.has(base)) groupOf.set(base, []); groupOf.get(base).push(index) } })
+          const visible = []
+          {
+            const seenBase = new Set()
+            for (const row of pieces) {
+              const base = groupOf.size ? decodedBase(row.change) : null
+              if (!base || !groupOf.has(base)) { visible.push(row); continue }
+              if (seenBase.has(base)) continue
+              seenBase.add(base)
+              visible.push({ ...row, whole: { base, indexes: groupOf.get(base) } })
+            }
+          }
+          const wholeRow = (selectedFile, change, row, whole) => {
+            const key = `${adviceRunId}:${selectedFile.n}:${whole.base}`
+            const value = wholeTexts[key]
+            if (value === undefined) Promise.resolve().then(() => loadWholeText(key, selectedFile.n, whole.base))
+            const textOf = (list) => (list ?? []).filter((piece) => !String(piece.field ?? '').startsWith('@')).map((piece) => piece.text).join('\n')
+            let left
+            let right
+            if (!value || value.loading) {
+              left = h('span', { className: 'ma-hint' }, t('detail.loading'))
+              right = left
+            } else if (value.error) {
+              left = h('span', { className: 'ma-hint ma-error' }, value.error)
+              right = null
+            } else {
+              const before = textOf(value.before)
+              const after = textOf(value.after)
+              const ops = before.length + after.length <= 120000 ? diffTexts(before, after) : null
+              const onPseudo = (event, token) => openManual(event, { kind: 'revert', text: token, relPath: selectedFile.relPath, n: selectedFile.n })
+              left = h('div', { className: 'ws-cmp-wholecell' }, ops ? ops.filter((op) => op.t !== 'ins').map((op, i) => (op.t === 'del' ? h('del', { key: i }, op.s) : h(React.Fragment, { key: i }, op.s))) : before)
+              right = h('div', { className: 'ws-cmp-wholecell' }, renderAfterCell(after, ops, flags, `w${row}-`, onPseudo))
+            }
+            // Review items on any piece of the value, each once.
+            const seen = new Set()
+            const here = []
+            let also = null
+            for (const index of whole.indexes) {
+              for (const item of hosts.get(index) ?? []) if (!seen.has(item.id) && inView(item)) { seen.add(item.id); here.push(item) }
+              const other = alsoRows.get(index)
+              if (other && !seen.has(other.id) && inView(other)) { seen.add(other.id); if (!also) also = other }
+            }
+            const number = rowNumber(change, row)
+            const rowKey = `whole:${whole.base}`
+            const out = [h('tr', { key: rowKey, id: number !== null ? `ws-row-${number}` : undefined, className: `ws-cmp-wholerow${here.some((item) => !item.decision) ? ' ws-cmp-flagged ws-cmp-hosted' : ''}` },
+              h('td', { className: 'ws-cmp-no' }, number ?? '—'),
+              h('td', { className: 'ws-cmp-field' }, fieldCell({ id: whole.base, field: whole.base.replace(/^\d+\//, '') }), h('small', { className: 'ws-cmp-wholetag', title: t('ws.cmp.wholeTagHint', { n: whole.indexes.length }) }, t('ws.cmp.wholeTag'))),
+              h('td', { className: 'ws-cmp-src' }, left),
+              h('td', { className: 'ws-cmp-dst' }, right))]
+            const shownItems = [...here, ...(also && !here.length ? [also] : [])]
+            if (shownItems.length) {
+              out.push(h('tr', { key: `${rowKey}-rv`, className: 'ws-cmp-actrow' },
+                h('td', { className: 'ws-cmp-no' }),
+                h('td', { colSpan: 3 }, shownItems.map((item) => reviewInline(reviewFile, item)))))
+            }
+            return out
+          }
           const judgeFlags = openHere.filter((item) => item.text).map((item) => item.text)
           // Only rows holding a review item are clipped (they carry the expand link).
           const clipped = new Set([...hosts.keys(), ...(mode === 'opaque' ? opHosts.keys() : [])].map((index) => rows[index].id ?? index))
@@ -7305,7 +7392,8 @@ window.__ModuleLoader__.load({
               : h('table', { className: 'ws-cmp-table', onMouseUp: (event) => onCompareSelect(event, selected) },
                 h('thead', {}, h('tr', {}, h('th', { className: 'ws-cmp-no', title: t('ws.cmp.noHint') }, '#'), h('th', {}, t('ws.cmp.field')), h('th', {}, t('ws.cmp.before')), h('th', {}, t('ws.cmp.after')))),
                 // Rows flagged for review stay listed beyond the page size.
-                h('tbody', {}, visible.filter(({ change, index }, position) => (position >= compareFrom && position < compareFrom + compareShow) || change.flagged || hosts.has(index) || (mode === 'opaque' && (opHosts.has(index) || opAlso.has(index)))).flatMap(({ change, index: row }) => {
+                h('tbody', {}, visible.filter(({ change, index, whole }, position) => (position >= compareFrom && position < compareFrom + compareShow) || whole || change.flagged || hosts.has(index) || (mode === 'opaque' && (opHosts.has(index) || opAlso.has(index)))).flatMap(({ change, index: row, whole }) => {
+                  if (whole) return wholeRow(selected, change, row, whole)
                   const after = change.same ? change.before : change.after
                   const here = hosts.get(row) ?? []
                   const also = alsoRows.get(row) ?? null
@@ -7510,9 +7598,9 @@ window.__ModuleLoader__.load({
                     h('span', {}, t('ws.cmp.jumpTo')),
                     h('input', { name: 'row', type: 'text', inputMode: 'numeric', autoComplete: 'off', placeholder: '#', disabled: !data?.changes?.length })),
                   // Attributes of decoded markup (ids, paths, control names): hidden by default.
-                  (data?.changes ?? []).some(isDecodedAttr) ? h('label', { className: 'ma-check ws-cmp-attrs', title: t('ws.cmp.attrsHint') },
+                  (data?.changes ?? []).some((change) => decodedBase(change)) ? h('label', { className: 'ma-check ws-cmp-attrs', title: t('ws.cmp.attrsHint') },
                     h('input', { type: 'checkbox', checked: showAttrs, onChange: (event) => setShowAttrs(event.target.checked) }),
-                    t('ws.cmp.attrs', { n: (data?.changes ?? []).filter(isDecodedAttr).length })) : null),
+                    t('ws.cmp.attrs', { n: (data?.changes ?? []).filter((change) => decodedBase(change)).length })) : null),
                 // Actions on images and other unreadable content, in the image view only.
                 viewMode === 'opaque' && batchOpaqueOpen.length ? h('div', { className: 'ws-cmp-act' },
                   h('div', { className: 'ws-cmp-scope', role: 'radiogroup', title: t('ws.cmp.scopeHint') }, ['file', 'batch'].map((id) => h('button', {
