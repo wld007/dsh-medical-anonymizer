@@ -62,7 +62,22 @@ assert.equal(identificationLevel({ datasets: [], unstructured: { text: 0 } }, { 
 // Settings: defaults, validation.
 {
   const policy = resolvePolicy({})
-  assert.deepEqual(policy.assessment, { scene: 'controlledTwo', environment: 1, ignoreFields: [], extraFields: [], basis: '' })
+  assert.deepEqual(policy.assessment, { enabled: false, scene: 'controlledTwo', environment: 1, ignoreFields: [], extraFields: [], basis: '' })
+  assert.equal(resolvePolicy({ assessEnabled: true }).assessment.enabled, true)
+  {
+    // Off by default: no assessment, no Word report.
+    const offTmp = await mkdtemp(join(tmpdir(), 'assess-off-'))
+    try {
+      const offIn = join(offTmp, 'in')
+      await mkdir(offIn, { recursive: true })
+      await writeFile(join(offIn, 'a.csv'), '姓名,年龄\n张三,45\n李四,52\n')
+      const off = await runBatch({ inputDir: offIn, outputRoot: join(offTmp, 'out'), options: { runId: 'assess-off' } })
+      assert.equal(off.assessment, null)
+      assert.ok(!off.formalReport)
+    } finally {
+      await rm(offTmp, { recursive: true, force: true }).catch(() => {})
+    }
+  }
   assert.equal(resolvePolicy({ assessBasis: '  浙江省某规范  ' }).assessment.basis, '浙江省某规范')
   assert.throws(() => normalizePolicyPatch({ assessBasis: 'a\nb' }), /一行/)
   assert.equal(resolvePolicy({ assessScene: 'public', assessEnvironment: 2 }).assessment.environment, 2)
@@ -87,7 +102,7 @@ assert.equal(identificationLevel({ datasets: [], unstructured: { text: 0 } }, { 
     const run = await runBatch({
       inputDir: input,
       outputRoot: join(tmp, 'out'),
-      options: { runId: 'assess-e2e', policy: { quasiIdentifiers: true, quasiPolicy: { age: 'band10' }, assessScene: 'enclaveSame' } },
+      options: { runId: 'assess-e2e', policy: { quasiIdentifiers: true, quasiPolicy: { age: 'band10' }, assessEnabled: true, assessScene: 'enclaveSame' } },
     })
     assert.equal(run.status, 'completed')
     const assessment = run.assessment
@@ -114,7 +129,7 @@ assert.equal(identificationLevel({ datasets: [], unstructured: { text: 0 } }, { 
     const raw = await runBatch({
       inputDir: input,
       outputRoot: join(tmp, 'out2'),
-      options: { runId: 'assess-e2e-raw', policy: { assessScene: 'public' } },
+      options: { runId: 'assess-e2e-raw', policy: { assessEnabled: true, assessScene: 'public' } },
     })
     assert.equal(raw.assessment.k, 2) // each sex+age pair occurs once per file
     assert.equal(raw.assessment.pass, false)
