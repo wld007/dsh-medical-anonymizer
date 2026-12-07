@@ -237,6 +237,40 @@ async function testFieldBatches() {
   await check('图片等嵌入内容不能按字段整批处理', async () => {
     await assert.rejects(() => svc.reviewField('field', '结算号', 'accept', { code: 'opaque' }), /未知的复核操作/)
   })
+
+  await check('小数里的数字串、十六进制编号里的数字串不当作证件号/卡号/电话；不像人名的“姓名”不扩散', async () => {
+    const { scan, nameLike } = await import('../lib/rules.js')
+    for (const text of ['0.9847366299199565', '21.316244910411637', '6502582fecbff14579695598', 'x 13800138000.5']) assert.deepEqual(scan(text), [], text)
+    assert.deepEqual(scan('电话13800138000。').map((e) => e.text), ['13800138000'])
+    for (const name of ['张三', '欧阳修', '卢佳豪', '艾力·买买提']) assert.equal(nameLike(name), true, name)
+    for (const word of ['脉搏', '体温', '高血压', '左侧']) assert.equal(nameLike(word), false, word)
+  })
+
+  // Field-wide restore: each file edited once for all of its mangled items.
+  const gInput = join(tmp, 'glued-in')
+  const gRoot = join(tmp, 'glued-out')
+  await mkdir(gInput, { recursive: true })
+  const codes = ['AB13800138000CD', 'XY13900139000ZW', 'QQ13700137000RR']
+  await writeFile(join(gInput, 'a.json'), JSON.stringify([{ 编码: codes[0], 金额: 1 }, { 编码: codes[1], 金额: 2 }]))
+  await writeFile(join(gInput, 'b.json'), JSON.stringify([{ 编码: codes[2], 金额: 3 }]))
+  const glued = await runBatch({ inputDir: gInput, outputRoot: gRoot, options: { runId: 'glued', maxRounds: 1 } })
+  await check('按字段批量「还原原值」：每个文件改一次，原值全部还原，进度可查', async () => {
+    assert.equal(glued.status, 'review')
+    const gsvc = createService({ config: { outputRoot: gRoot }, defaultDirectory: tmp })
+    const listed = await gsvc.reviewItems('glued')
+    const mangled = listed.files.flatMap((file) => file.items).filter((entry) => entry.code === 'embedded')
+    assert.ok(mangled.length >= 3, JSON.stringify(listed.files.flatMap((file) => file.items).map((entry) => entry.code)))
+    const result = await gsvc.reviewField('glued', '编码', 'unglue', { code: 'embedded' })
+    assert.equal(result.failed.length, 0, JSON.stringify(result.failed))
+    assert.equal(result.decided, mangled.length)
+    const progress = gsvc.reviewFieldProgress('glued')
+    assert.equal(progress.state, 'finished')
+    assert.equal(progress.done, progress.total)
+    const after = await gsvc.reviewItems('glued')
+    assert.deepEqual(after.files.flatMap((file) => file.items).filter((entry) => !entry.decision).map((entry) => entry.code), [])
+    const outA = await readFile(outJoin(await outDirOf(gRoot, 'glued'), 'a.json'), 'utf8')
+    assert.ok(outA.includes(codes[0]) && outA.includes(codes[1]), outA)
+  })
 }
 
 /* ------------------------------------------------------------------ #9 */

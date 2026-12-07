@@ -921,6 +921,8 @@ async function main() {
     assert.deepEqual(multiRun.files.map((f) => f.relPath).sort(), ['loose.json', 'p_a/note.txt', 'p_c/note.txt'])
     assert.ok(!(await readFile(join(root, 'output', 'p_a', 'note.txt'), 'utf8')).includes('11010519491231002X'))
   })
+  // The batch shows as finished a moment before the service lets go of it.
+  for (let t0 = Date.now(); (await multiService.status(multiStart.runId)).active && Date.now() - t0 < 60000;) await new Promise((r) => setTimeout(r, 50))
   await check('多选必须在同一目录下', async () => {
     await assert.rejects(multiService.start({ inputs: [join(multiIn, 'p_b'), join(fixtures, 'note1.txt')] }), /同一个目录/)
   })
@@ -1330,6 +1332,8 @@ async function main() {
   const ovService = createService({ config: { model: '', maxRounds: 3, concurrency: 4, maxFiles: 200 }, defaultDirectory: tmp })
   const ovStart = await ovService.start({ inputDir: join(ovIn, 'n.txt'), maxRounds: 2, concurrency: 7, maxFiles: 50, timeoutMs: 60000, temperature: 0.3 })
   for (let i = 0; i < 200 && (await ovService.status(ovStart.runId)).run?.status === 'running'; i += 1) await new Promise((r) => setTimeout(r, 50))
+  // The report is written as the service lets go of the batch.
+  for (let t0 = Date.now(); (await ovService.status(ovStart.runId)).active && Date.now() - t0 < 60000;) await new Promise((r) => setTimeout(r, 50))
   const ovRun = (await ovService.status(ovStart.runId)).run
   await check('本批参数只作用于本批，默认值不变，报告注明与默认不同的项', async () => {
     assert.equal(ovRun.config.maxRounds, 2)

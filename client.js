@@ -35,7 +35,15 @@ window.__ModuleLoader__.load({
       'rules.allowTitle': '排除误判',
       'rules.allowHint': '报告里出现误判时在这里排除，然后重新运行。每行一项；之前误存进映射库的对应关系会在下次运行时移除。',
       'rules.allowValues': '不匹配的值（这些值永远不当作标识符，如 01、居民身份证、科室名称）',
-      'rules.forceValues': '总是替换的值（每行「类型:值」，如 姓名:张三、医院:某某医院；这些值不论出现在哪里都替换为假名，不做格式检查）',
+      'rules.forceValues': '总是替换的值（每行「类型:值」，如 姓名:张三、医院:浙二；这些值不论出现在哪里都替换为假名，不做格式检查。医院简称可以加在这里）',
+      'rules.formatTitle': '内置格式校验',
+      'rules.formatHint': '规则和模型报出的值，先过一道格式校验：不像该类型的不替换。只有一个模型报出的列入报告提示；识别和核验两个模型都报出的转人工复核（「两模型一致，格式校验未过」）。校验规则是固定的，例外可以用上面的「总是替换的值」「不匹配的值」处理。',
+      'rules.trustHospital': '两个模型都报出的医院名，即使不含机构字样也直接替换',
+      'rules.trustHospitalHint': '如“浙二”“邵逸夫”这类简称。只放宽“不含机构字样”这一条；像科室、病区或机构类别的仍然拦下。关闭后这类值转人工复核。',
+      'rules.formatShow': '查看各类型的校验规则',
+      'rules.formatType': '类型',
+      'rules.formatRule': '必须满足',
+      'rules.formatAfter': '按字段名（列名、JSON 键名）认出的值，校验更宽：如医院只排除机构类别和科室，病历号允许 3 位。',
       'rules.skipFields': '不处理的字段（列名或 JSON 键名，不区分大小写，如 ADMN_BED_NO；这些字段原样输出）',
       'rules.assessTitle': '匿名化效果评估（K 匿名）',
       'rules.assessHint': '批次完成后，报告按 K 匿名值结合使用场景和流通环境计算匿名化程度 A = K × S × E，A ≥ 1 为达标。K 是交付数据中准标识符组合相同的最少人数（只对 csv、xlsx、JSON 记录和 DICOM 计算），S 由使用场景决定，E 是环境系数。',
@@ -715,6 +723,10 @@ window.__ModuleLoader__.load({
       'ws.op.staleWhy': '你处理另一项相同的值时，这里已经一起还原，原文和结果一致；点“标记为已处理”即可。',
       'ws.op.stepReplace': '替换',
       'ws.op.roundUnknown': '这个批次没有记下是第几轮',
+      'ws.op.roundSpan': '第 {from}–{to} 轮',
+      'ws.op.roundSpanHint': '第 {from} 轮的程序检查发现，到第 {to} 轮（最后一轮）仍在',
+      'ws.op.roundOnceHint': '第 {n} 轮的程序检查发现',
+      'ws.op.roundLastHint': '第 {n} 轮（最后一轮）检查时仍在；之前的轮次是否已发现，这个批次没有记下',
       'ws.op.verifierSawPseudo': '未报出：它看到的已是假名，按规则不再报',
       'ws.op.byWrap': '（{by}）',
       'ws.op.by.rule': '规则命中',
@@ -832,6 +844,16 @@ window.__ModuleLoader__.load({
       'ws.cmp.none': '该批次没有比对记录（0.8.1 之前运行的批次，或没有文本类文件）。',
       'ws.cmp.pick': '在左侧选择一个文件。',
       'ws.cmp.nochange': '该文件没有改动。',
+      'ws.sus.head': '可疑替换 {n} 项：被当成人名替换、但不像人名的值',
+      'ws.sus.hint': '这些值以“姓名 / 医生”替换，但没有常见姓氏开头或是临床用词（如“脉搏”），很可能是误判。逐个确认：不是人名就点“全批次还原”，原文放回整个批次，并加入「不匹配的值」，以后不再替换。新版本起这类值只在被认出的位置替换，不再扩散到整个批次。',
+      'ws.sus.original': '原文',
+      'ws.sus.pseudonym': '替换成',
+      'ws.sus.count': '替换处数',
+      'ws.sus.files': '文件数',
+      'ws.sus.revert': '全批次还原',
+      'ws.sus.revertHint': '把这个假名在整个批次还原为原文，并加入「不匹配的值」',
+      'ws.cmp.judgeAbove': '待判断的项在表格里找不到对应的行，已列在上方；切到「全部」可以看整份文件。',
+      'ws.cmp.judgeNone': '这份文件没有待判断的行；切到「全部」或「只看改动」查看。',
       'ws.cmp.field': '字段',
       'ws.cmp.before': '原文',
       'ws.cmp.after': '结果',
@@ -933,6 +955,10 @@ window.__ModuleLoader__.load({
       'ws.rv.allField': '本批次这个字段的 {n} 项都这样处理',
       'ws.rv.allFieldHint': '对本批次所有文件里这个字段的「假名嵌入编码 / 数值被部分替换」项做同样的处理',
       'ws.rv.fieldDone': '字段 {field}：已处理 {n} 项',
+      'ws.rv.fieldStarting': '字段 {field}：开始批量处理…',
+      'ws.rv.fieldProgress': '字段 {field}：正在处理 {done} / {total}，约剩 {left}（处理完之前请不要刷新页面）',
+      'ws.rv.leftMin': '{n} 分钟',
+      'ws.rv.leftSec': '{n} 秒',
       'ws.rv.allFieldHintRead': '对本批次所有文件里这个字段的「无法解读的长字符串 / 编码串」项做同样的处理',
       'ws.rv.allFieldHintText': '对本批次所有文件里这个字段、同一类检查报出的待判断项做同样的处理（替换时每项按各自的类型）',
       'ws.rv.fieldPartly': '字段 {field}：已处理 {n} 项，{failed} 项没处理成（{first}），仍在待复核里',
@@ -1102,7 +1128,15 @@ window.__ModuleLoader__.load({
       'rules.allowTitle': 'Exclude false positives',
       'rules.allowHint': 'When the report shows a false positive, exclude it here and run again. One item per line; mappings an earlier run stored for these values are removed on the next run.',
       'rules.allowValues': 'Values that are never identifiers (e.g. 01, 居民身份证, department names)',
-      'rules.forceValues': 'Values always replaced (one "type:value" per line, e.g. 姓名:张三; replaced wherever they occur, no format check)',
+      'rules.forceValues': 'Values always replaced (one "type:value" per line, e.g. 姓名:张三, 医院:浙二; replaced wherever they occur, no format check; hospital abbreviations go here)',
+      'rules.formatTitle': 'Built-in format check',
+      'rules.formatHint': 'Values found by rules and models first pass a format check: values that do not look like their type are not replaced. Reported by one model: listed in the report; by both detector and verifier: sent to review. The check is fixed; use "values always replaced" / "allowed values" for exceptions.',
+      'rules.trustHospital': 'Replace a hospital name both models report even without an institution word',
+      'rules.trustHospitalHint': 'Abbreviations such as 浙二 or 邵逸夫. Only the "no institution word" rule is relaxed; names that look like departments, wards or institution categories are still refused. Off: these go to review.',
+      'rules.formatShow': 'Show the rules per type',
+      'rules.formatType': 'Type',
+      'rules.formatRule': 'Must',
+      'rules.formatAfter': 'Values found by field name (column / JSON key) pass a looser check: hospitals only exclude categories and departments, record numbers may have 3 characters.',
       'rules.skipFields': 'Fields left untouched (column or JSON key names, case-insensitive, e.g. ADMN_BED_NO; values are copied as-is)',
       'rules.assessTitle': 'Effect assessment (k-anonymity)',
       'rules.assessHint': 'After each batch the report computes the degree of anonymization A = K × S × E ; A ≥ 1 passes. K is the smallest number of people sharing one combination of quasi-identifiers in the delivered data (csv, xlsx, JSON records and DICOM only), S comes from the usage scenario, E is the environment coefficient.',
@@ -1782,6 +1816,10 @@ window.__ModuleLoader__.load({
       'ws.op.staleWhy': 'Restored together with another item of the same value; original and result match. Mark it as handled.',
       'ws.op.stepReplace': 'Replace',
       'ws.op.roundUnknown': 'This batch did not record the round',
+      'ws.op.roundSpan': 'Rounds {from}–{to}',
+      'ws.op.roundSpanHint': 'Found by the program check in round {from}, still there in round {to} (the last)',
+      'ws.op.roundOnceHint': 'Found by the program check in round {n}',
+      'ws.op.roundLastHint': 'Still there at the check of round {n} (the last); earlier rounds were not recorded by this batch',
       'ws.op.verifierSawPseudo': 'not reported: it saw a pseudonym there, which it is told to skip',
       'ws.op.byWrap': ' ({by})',
       'ws.op.by.rule': 'rule match',
@@ -1899,6 +1937,16 @@ window.__ModuleLoader__.load({
       'ws.cmp.none': 'No comparison for this batch (run before 0.8.1, or no text files).',
       'ws.cmp.pick': 'Pick a file on the left.',
       'ws.cmp.nochange': 'No changes in this file.',
+      'ws.sus.head': '{n} suspicious replacements: values replaced as names that do not look like names',
+      'ws.sus.hint': 'Replaced as a name or doctor, but without a common surname or a clinical word (e.g. 脉搏): likely false positives. Not a name? Restore it across the batch; it is also added to allowed values.',
+      'ws.sus.original': 'Original',
+      'ws.sus.pseudonym': 'Replaced with',
+      'ws.sus.count': 'Places',
+      'ws.sus.files': 'Files',
+      'ws.sus.revert': 'Restore in batch',
+      'ws.sus.revertHint': 'Restore this pseudonym to the original across the batch and add it to allowed values',
+      'ws.cmp.judgeAbove': 'The items to judge have no matching row in the table; they are listed above. Switch to "All" to see the whole file.',
+      'ws.cmp.judgeNone': 'No rows to judge in this file; switch to "All" or "Changed".',
       'ws.cmp.field': 'Field',
       'ws.cmp.before': 'Original',
       'ws.cmp.after': 'Result',
@@ -2000,6 +2048,10 @@ window.__ModuleLoader__.load({
       'ws.rv.allField': 'Do the same for all {n} items of this field in the batch',
       'ws.rv.allFieldHint': 'Apply to every "pseudonym inside a code / partly replaced value" item naming this field, in every file of the batch',
       'ws.rv.fieldDone': 'Field {field}: {n} items handled',
+      'ws.rv.fieldStarting': 'Field {field}: starting…',
+      'ws.rv.fieldProgress': 'Field {field}: {done} / {total} handled, about {left} left (do not reload the page until it ends)',
+      'ws.rv.leftMin': '{n} min',
+      'ws.rv.leftSec': '{n} s',
       'ws.rv.allFieldHintRead': 'Apply to every "unreadable long string / encoded string" item naming this field, in every file of the batch',
       'ws.rv.allFieldHintText': 'Apply to every item of this field flagged by the same check, in every file of the batch (a replacement uses each item\'s own type)',
       'ws.rv.fieldPartly': 'Field {field}: {n} items handled, {failed} not ({first}); they stay under review',
@@ -2257,6 +2309,12 @@ window.__ModuleLoader__.load({
       .ma-prompts{margin-top:8px;font-size:12px}
       .ma-prompts>summary{cursor:pointer;color:var(--dsw-alias-label-secondary);user-select:none}
       .ma-prompt{margin-top:8px}
+      .ws-sus{margin:6px 10px 0;padding:6px 10px;border-radius:7px;border:1px solid var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 7%,transparent);font-size:12px}
+      .ws-sus-head{font-weight:600;color:var(--dsw-alias-state-warn-primary)!important}
+      .ws-sus-body{max-height:320px;overflow:auto;margin-top:4px}
+      .ma-format-table{width:100%;margin:8px 0;border-collapse:collapse;font-size:12px}
+      .ma-format-table th,.ma-format-table td{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+      .ma-format-table td:first-child{white-space:nowrap;font-weight:600}
       .ma-prompt>b{display:block;font-size:12px;margin-bottom:4px}
       .ma-prompt pre{margin:0;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;padding:8px 10px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);font-size:11.5px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
       .ma-savebar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 calc(-1 * var(--ma-shell-pad,24px)) calc(-1 * var(--ma-shell-pad,24px));padding:12px var(--ma-shell-pad,24px) 16px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2)}
@@ -3673,6 +3731,7 @@ window.__ModuleLoader__.load({
       const [opaquePolicy, setOpaquePolicy] = React.useState('review')
       const [removeImages, setRemoveImages] = React.useState(true)
       const [unwrapEncoded, setUnwrapEncoded] = React.useState(true)
+      const [trustHospital, setTrustHospital] = React.useState(true)
       const [imageCheckOn, setImageCheckOn] = React.useState(true)
       const [assessScene, setAssessScene] = React.useState('controlledTwo')
       const [assessEnv, setAssessEnv] = React.useState(1)
@@ -3719,6 +3778,7 @@ window.__ModuleLoader__.load({
         setOpaquePolicy(info.opaquePolicy === 'remove' ? 'remove' : 'review')
         setRemoveImages(info.removeImages !== false)
         setUnwrapEncoded(info.unwrapEncoded !== false)
+        setTrustHospital(info.trustAgreedHospital !== false)
         setImageCheckOn(info.imageCheck !== false)
         setAssessScene(info.assessScene ?? info.policySchema?.defaultScene ?? 'controlledTwo')
         setAssessEnv(Number(info.assessEnvironment ?? 1))
@@ -3776,6 +3836,7 @@ window.__ModuleLoader__.load({
           || opaquePolicy !== (config.opaquePolicy === 'remove' ? 'remove' : 'review')
           || removeImages !== (config.removeImages !== false)
           || unwrapEncoded !== (config.unwrapEncoded !== false)
+          || trustHospital !== (config.trustAgreedHospital !== false)
           || imageCheckOn !== (config.imageCheck !== false)
           || assessScene !== (config.assessScene ?? 'controlledTwo') || Number(assessEnv) !== Number(config.assessEnvironment ?? 1)
           || !sameList(assessIgnoreText, config.assessIgnoreFields) || !sameList(assessExtraText, config.assessExtraFields)
@@ -3839,6 +3900,7 @@ window.__ModuleLoader__.load({
             opaquePolicy,
             removeImages,
             unwrapEncoded,
+            trustAgreedHospital: trustHospital,
             imageCheck: imageCheckOn,
             assessScene,
             assessEnvironment: Number(assessEnv),
@@ -4077,6 +4139,21 @@ window.__ModuleLoader__.load({
               onChange: (event) => setForceText(event.target.value),
             })),
         ),
+        h('div', { className: 'ma-card' },
+          h('div', { className: 'ma-block-head' },
+            h('div', {},
+              h('h3', {}, t('rules.formatTitle')),
+              h('p', { className: 'ma-hint' }, t('rules.formatHint')))),
+          h('label', { className: 'ma-check' },
+            h('input', { type: 'checkbox', checked: trustHospital, onChange: (event) => setTrustHospital(event.target.checked) }),
+            t('rules.trustHospital')),
+          h('p', { className: 'ma-hint' }, t('rules.trustHospitalHint')),
+          h('details', { className: 'ma-prompts' },
+            h('summary', {}, t('rules.formatShow')),
+            h('table', { className: 'ma-format-table' },
+              h('thead', {}, h('tr', {}, h('th', {}, t('rules.formatType')), h('th', {}, t('rules.formatRule')))),
+              h('tbody', {}, FORMAT_RULES.map(([type, rule]) => h('tr', { key: type }, h('td', {}, type), h('td', {}, rule))))),
+            h('p', { className: 'ma-hint' }, t('rules.formatAfter')))),
         h('div', { className: 'ma-card' },
           h('div', { className: 'ma-block-head' },
             h('div', {},
@@ -4638,6 +4715,18 @@ window.__ModuleLoader__.load({
                     ])
           : null)
     }
+
+    // The built-in format check (lib/rules.js plausible), shown in settings.
+    const FORMAT_RULES = [
+      ['身份证号', '18 位身份证（结构与校验位正确，可按 6-8-4 分组）或 15 位数字；护照、港澳台通行证等为 1–2 个字母加 6–10 位数字（按字段名认出的放宽到 6–20 位字母数字、至少 6 位数字）'],
+      ['电话', '7–15 位数字，可含空格、括号、+、-、转、#'],
+      ['银行卡号', '12–19 位数字，可含空格、-'],
+      ['邮箱', 'xxx@xxx.xx 的形式'],
+      ['病历号 / 住院号 / 就诊号 / 社保号', '必须含数字；不少于 4 位（按字段名认出的 3 位）；模型从正文报出的不能含中文'],
+      ['姓名 / 医生', '不能是字段标签、日期、纯数字；正文里报出的长 2–30 字，不能夹 4 位以上数字'],
+      ['医院', '不能是机构类别或通用名（如“区属医院”“医院”），不能像科室、病区；模型从正文报出的必须含机构字样：医院、卫生院、保健院、诊所、卫生服务、卫生室、卫生所、医疗、妇幼、疗养院、医学院、医科大学、研究所、研究院、中心、门诊部、急救站、血站、疾控'],
+      ['地址', '不少于 2 个字，不能是纯数字'],
+    ]
 
     // Batch-level items about input not processed at all: acknowledged only.
     const ACK_CODES = new Set(['zip-failed', 'over-limit', 'unsupported-files', 'hidden-files', 'linked-files', 'dicom-pixels'])
@@ -5400,6 +5489,8 @@ window.__ModuleLoader__.load({
       async function resumeRun() {
         if (!current?.id) return
         setError('')
+        // "Cancellation requested" belongs to the stop before; continuing ends it.
+        setNotice('')
         setBusy(true)
         try {
           let result
@@ -5557,6 +5648,10 @@ window.__ModuleLoader__.load({
       // Review items decided while the current file is open: they stay in
       // view (with their outcome) until another file or filter is chosen.
       const [recentDone, setRecentDone] = React.useState(() => new Set())
+      // Suspicious replacements of the batch (names that are not names), by run.
+      const [suspicious, setSuspicious] = React.useState({})
+      const [suspiciousOpen, setSuspiciousOpen] = React.useState(false)
+      const [suspiciousBusy, setSuspiciousBusy] = React.useState(null)
       React.useEffect(() => { setRecentDone(new Set()) }, [compareSel, compareFilter, adviceRunId])
       // Before an action: every item still open may be settled by it.
       const holdOpenItems = () => setRecentDone((current) => new Set([...current, ...(reviewData?.files ?? []).flatMap((file) => file.items.filter((item) => !item.decision).map((item) => item.id))]))
@@ -6344,10 +6439,25 @@ window.__ModuleLoader__.load({
       async function decideField(field, action, type = null, code = null) {
         if (action === 'replace' && anyRunning) { setReviewNote({ ok: false, text: t('ws.rv.runningHint') }); return }
         setReviewBusy('field')
-        setReviewNote(null)
+        setReviewNote({ ok: true, text: t('ws.rv.fieldStarting', { field }) })
         holdOpenItems()
+        // The host works item by item: show how far it got, once a second.
+        const runId = adviceRunId
+        const started = Date.now()
+        const stopped = { value: false }
+        const poll = setInterval(async () => {
+          try {
+            const job = await call('reviewFieldProgress', { runId })
+            if (stopped.value || !job || job.state !== 'running' || job.startedAt < started - 5000) return
+            const elapsed = (Date.now() - job.startedAt) / 1000
+            const left = job.done > 0 ? Math.round((elapsed / job.done) * (job.total - job.done)) : null
+            setReviewNote({ ok: true, text: t('ws.rv.fieldProgress', { field, done: job.done, total: job.total, left: left === null ? '—' : left >= 90 ? t('ws.rv.leftMin', { n: Math.ceil(left / 60) }) : t('ws.rv.leftSec', { n: left }) }) })
+          } catch { /* next tick */ }
+        }, 1000)
         try {
           const result = await call('reviewField', { runId: adviceRunId, field, action, type, ...(code ? { code } : {}) })
+          clearInterval(poll)
+          stopped.value = true
           setReviewNote({ ok: !result.failed?.length, text: result.failed?.length
             ? t('ws.rv.fieldPartly', { field, n: result.decided, failed: result.failed.length, first: result.failed[0].error })
             : t('ws.rv.fieldDone', { field, n: result.decided }) })
@@ -6357,8 +6467,11 @@ window.__ModuleLoader__.load({
           if (typeof compareSel === 'number') await loadCompareFile(adviceRunId, compareSel, true)
           if (result.completed) { forgetReport(adviceRunId); setDetail(null); await refreshRuns() }
         } catch (cause) {
+          clearInterval(poll)
+          stopped.value = true
           setReviewNote({ ok: false, text: message(cause) })
         } finally {
+          clearInterval(poll)
           setReviewBusy(null)
         }
       }
@@ -6503,7 +6616,7 @@ window.__ModuleLoader__.load({
           const by = (item.by ?? []).map((source) => (t(`ws.op.by.${source}`) === `ws.op.by.${source}` ? source : t(`ws.op.by.${source}`))).join('、')
           return {
             rows: [{
-              round: item.round ?? null,
+              round: item.round ?? null, lastRound: item.lastRound ?? null, legacy: Boolean(item.round && !item.lastRound),
               detector: `${item.token && label ? t('ws.op.mangledToken', { label, token: item.token }) : t('ws.op.mangledValue')}${by ? t('ws.op.byWrap', { by }) : ''}`,
               verifier: t('ws.op.verifierSawPseudo'),
               text: item.stale ? t('ws.op.staleOut') : t('ws.op.mangledOut'),
@@ -6513,7 +6626,7 @@ window.__ModuleLoader__.load({
           }
         }
         return {
-          rows: [{ round: item.round ?? null, span: READ_REVIEW.has(item.code) && !item.text ? t('ws.op.readDid') : item.detail, text: t('ws.op.toPerson'), tone: 'disputed' }],
+          rows: [{ round: item.round ?? null, lastRound: item.lastRound ?? null, legacy: Boolean(item.round && !item.lastRound), span: READ_REVIEW.has(item.code) && !item.text ? t('ws.op.readDid') : item.detail, text: t('ws.op.toPerson'), tone: 'disputed' }],
           how: READ_REVIEW.has(item.code) ? t('ws.rv.unreadableHow') : null,
         }
       }
@@ -6526,7 +6639,10 @@ window.__ModuleLoader__.load({
             h('span', {}, t('ws.op.verifier'), h('em', { className: 'ma-mono' }, item.models?.verify || '—')),
             h('span', {}, t('ws.op.outcome'))),
           rows.map((row, index) => h('div', { key: index, className: 'ws-op-row' },
-            h('b', { className: 'ws-op-round', title: row.round ? '' : t('ws.op.roundUnknown') }, row.round ? t('ws.op.round', { n: row.round }) : '—'),
+            h('b', {
+              className: 'ws-op-round',
+              title: !row.round ? t('ws.op.roundUnknown') : row.legacy ? t('ws.op.roundLastHint', { n: row.round }) : row.lastRound > row.round ? t('ws.op.roundSpanHint', { from: row.round, to: row.lastRound }) : row.lastRound ? t('ws.op.roundOnceHint', { n: row.round }) : '',
+            }, !row.round ? '—' : row.lastRound > row.round ? t('ws.op.roundSpan', { from: row.round, to: row.lastRound }) : t('ws.op.round', { n: row.round })),
             row.span !== undefined
               ? h('span', { className: 'ws-op-span' }, row.span || '—')
               : [h('span', { key: 'd', className: 'ws-op-d' }, row.detector || '—'), h('span', { key: 'v', className: 'ws-op-v' }, row.verifier || '—')],
@@ -6617,6 +6733,56 @@ window.__ModuleLoader__.load({
           setManualBusy(false)
         }
       }
+      // Values replaced as names that do not look like names ("脉搏"): listed
+      // above the comparison, each restorable across the batch in one go.
+      React.useEffect(() => {
+        if (!compareOpen || !adviceRunId || suspicious[adviceRunId] !== undefined) return
+        setSuspicious((map) => ({ ...map, [adviceRunId]: null }))
+        call('suspicious', { runId: adviceRunId }).then(
+          (value) => setSuspicious((map) => ({ ...map, [adviceRunId]: value })),
+          () => setSuspicious((map) => ({ ...map, [adviceRunId]: { items: [] } })))
+      }, [compareOpen, adviceRunId])
+      async function revertSuspicious(entry) {
+        if (anyRunning) { setReviewNote({ ok: false, text: t('ws.rv.runningHint') }); return }
+        setSuspiciousBusy(entry.pseudonym)
+        setReviewNote(null)
+        try {
+          const result = await call('manualEdit', { runId: adviceRunId, relPath: '', action: 'revert', text: entry.pseudonym, scope: 'batch' })
+          if (config && result.original) await saveAndReload({ allowValues: [...new Set([...(config.allowValues ?? []), result.original])] })
+          setReviewNote({ ok: true, text: t('ws.mx.reverted', { token: entry.pseudonym, count: result.count, files: result.files }) })
+          setSuspicious((map) => ({ ...map, [adviceRunId]: { ...map[adviceRunId], items: (map[adviceRunId]?.items ?? []).filter((item) => item.pseudonym !== entry.pseudonym) } }))
+          setCompareFiles({})
+          if (typeof compareSel === 'number') await loadCompareFile(adviceRunId, compareSel, true)
+          forgetReport(adviceRunId)
+        } catch (cause) {
+          setReviewNote({ ok: false, text: message(cause) })
+        } finally {
+          setSuspiciousBusy(null)
+        }
+      }
+      const suspiciousBar = () => {
+        const data = adviceRunId ? suspicious[adviceRunId] : null
+        const items = data?.items ?? []
+        if (items.length === 0) return null
+        return h('div', { className: 'ws-sus' },
+          h('button', { type: 'button', className: 'ma-link ws-sus-head', onClick: () => setSuspiciousOpen(!suspiciousOpen) },
+            `${suspiciousOpen ? '▾' : '▸'} ${t('ws.sus.head', { n: data.total ?? items.length })}`),
+          suspiciousOpen ? h('div', { className: 'ws-sus-body' },
+            h('p', { className: 'ma-hint' }, t('ws.sus.hint')),
+            h('table', { className: 'ma-format-table' },
+              h('thead', {}, h('tr', {}, ...['ws.sus.original', 'ws.sus.pseudonym', 'ws.sus.count', 'ws.sus.files', ''].map((key, index) => h('th', { key: index }, key ? t(key) : '')))),
+              h('tbody', {}, items.map((entry) => h('tr', { key: entry.pseudonym },
+                h('td', {}, h('mark', { className: 'ws-rv-text' }, entry.original)),
+                h('td', { className: 'ma-mono' }, `${entry.pseudonym}（${entry.type}）`),
+                h('td', {}, String(entry.count)),
+                h('td', {}, String(entry.files)),
+                h('td', {}, h('button', {
+                  className: 'ma-btn ma-small', disabled: suspiciousBusy !== null || anyRunning, title: t('ws.sus.revertHint'),
+                  onClick: () => revertSuspicious(entry),
+                }, suspiciousBusy === entry.pseudonym ? t('save.saving') : t('ws.sus.revert'))))))),
+          ) : null)
+      }
+
       const manualPopover = () => {
         const menu = manualMenu
         if (!menu) return null
@@ -6817,11 +6983,15 @@ window.__ModuleLoader__.load({
               if (ids || fields.size) {
                 const places = []
                 const longOnly = READ_REVIEW.has(item.code)
-                rows.forEach((change, index) => {
-                  if (ids ? !ids.has(String(change.id)) : !fields.has(String(change.field ?? '正文').split(' · ')[0])) return
+                const collect = (byIds) => rows.forEach((change, index) => {
+                  if (byIds ? !ids.has(String(change.id)) : !fields.has(String(change.field ?? '正文').split(' · ')[0])) return
                   if (longOnly && !/^[A-Za-z0-9+/=_\-:.]{24,}$/.test(String(change.before ?? '').trim())) return
                   places.push(index)
                 })
+                if (ids) collect(true)
+                // Segment ids of values decoded from inside a field ("…~246")
+                // are not the comparison's row ids ("…#245"): then by field.
+                if (places.length === 0 && fields.size) collect(false)
                 // A partly replaced value: the rows where a pseudonym sits next to
                 // what is left of the original ("…0000-病历-1A2B3C"), not the whole field.
                 if (item.code === 'embedded' || item.code === 'partial') {
@@ -6847,7 +7017,9 @@ window.__ModuleLoader__.load({
             }
             // Once handled, a mangled value may no longer be found (the pseudonym
             // was taken out): its outcome needs no card above the table.
-            if (at < 0) { if (inView(item)) unlocated.push(!item.decision && !item.text && (item.code === 'embedded' || item.code === 'partial') ? { ...item, stale: true } : item); continue }
+            // Not found in the table proves nothing about the data: such an
+            // item stays open as it is (never "restored with another one").
+            if (at < 0) { if (inView(item)) unlocated.push(item); continue }
             hosts.set(at, [...(hosts.get(at) ?? []), item])
           }
           // Images and other unreadable content sit under the first row of
@@ -6927,7 +7099,7 @@ window.__ModuleLoader__.load({
             mode === 'opaque' && opaqueItems.length === 0 ? h('p', { className: 'ma-empty' }, t('ws.cmp.noImagesHere')) : null,
             compareFrom > 0 && visible.length > 0 ? h('button', { className: 'ma-btn ma-small ws-cmp-more', onClick: () => { const from = Math.max(0, compareFrom - 300); setCompareShow(compareShow + (compareFrom - from)); setCompareFrom(from) } }, t('ws.cmp.earlier', { n: compareFrom })) : null,
             visible.length === 0
-              ? (mode === 'opaque' ? null : h('p', { className: 'ma-empty' }, rows.length === 0 ? t('ws.cmp.empty') : t('ws.cmp.nochange')))
+              ? (mode === 'opaque' ? null : h('p', { className: 'ma-empty' }, rows.length === 0 ? t('ws.cmp.empty') : mode === 'judge' ? t(unlocated.length ? 'ws.cmp.judgeAbove' : 'ws.cmp.judgeNone') : t('ws.cmp.nochange')))
               : h('table', { className: 'ws-cmp-table', onMouseUp: (event) => onCompareSelect(event, selected) },
                 h('thead', {}, h('tr', {}, h('th', { className: 'ws-cmp-no', title: t('ws.cmp.noHint') }, '#'), h('th', {}, t('ws.cmp.field')), h('th', {}, t('ws.cmp.before')), h('th', {}, t('ws.cmp.after')))),
                 // Rows flagged for review stay listed beyond the page size.
@@ -8245,6 +8417,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'ws-lg-flag' }, t('ws.lg.flag')),
                 h('span', { className: 'ws-lg-sus' }, t('ws.lg.sus'))),
               h('span', { className: 'ws-lg-info', tabIndex: 0, title: `${t('ws.mx.tip')}\n${t('ws.cmp.keys')}` }, 'ⓘ')),
+            suspiciousBar(),
             compareBody()) : null,
           view === 'drawer' && !compareOpen ? h('section', { className: 'wd-full' },
             h('div', { className: 'ws-drawer-wrap', style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },

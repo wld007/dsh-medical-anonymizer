@@ -29,6 +29,10 @@
         # Write values stored as base64 / hex (and the compression or EMR document
         # container inside) as the text they hold. Set false to keep the original encoding.
         unwrapEncoded: true
+        # A hospital name both models report is replaced even without an
+        # institution word (abbreviations such as 浙二). Set false to send
+        # these to a person instead.
+        trustAgreedHospital: true
         # Send embedded images under review to the detection model to sort them
         # (signature, seal, chart …) and suggest remove / keep. The images are
         # sent to the model endpoint; needs a vision model. Set false to turn off.

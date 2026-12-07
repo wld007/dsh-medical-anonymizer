@@ -66,7 +66,20 @@ named tools. Only the human-typed `/anonymize` command accepts `--endpoint` and
    Model coordinates are never trusted.
    **Format check:** a result that cannot be of its type is not replaced and is
    listed as a hint — e.g. `01` in an ID-card column, or a department name such
-   as `内一科(肾脏病科)(11病区)` returned as a hospital.
+   as `内一科(肾脏病科)(11病区)` returned as a hospital. A value both the detector
+   and the verifier report but the check refuses goes to manual review. Rules per
+   type: ID card — 18 digits with a valid structure and check digit, or 15 digits
+   (passports and permits: 1–2 letters + 6–10 digits); phone — 7–15 digits;
+   bank card — 12–19 digits; email — `x@y.zz`; record / admission / visit /
+   social-security numbers — contain digits, at least 4 characters, no Chinese
+   when found in free text; names — not a field label, date or bare number;
+   hospitals — not a category or department, and when found in free text must
+   contain an institution word (医院, 卫生院, 诊所, 中心, 医学院 …); addresses —
+   at least 2 characters, not only digits. Values found by field name pass a
+   looser check. The setting "replace a hospital name both models report even
+   without an institution word" (on by default) lets abbreviations such as 浙二
+   through; they can also be listed under "values always replaced" (`医院:浙二`).
+   Settings → Anonymization rules → Built-in format check shows the same table.
    **Document-wide expansion:** a found value is also replaced where it recurs,
    but never inside a longer run of letters/digits (`01` does not hit
    `2001017`), and codes shorter than 6 characters are replaced only where they

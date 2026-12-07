@@ -386,6 +386,10 @@ export function apply(ctx, config = {}) {
           return { ok: true, value: await service.compareFile(request.runId, request.n) }
         case 'reviewField':
           return { ok: true, value: await service.reviewField(request.runId, request.field, request.action, { type: typeof request.type === 'string' ? request.type : null, code: typeof request.code === 'string' ? request.code : null }) }
+        case 'suspicious':
+          return { ok: true, value: await service.suspiciousReplacements(request.runId) }
+        case 'reviewFieldProgress':
+          return { ok: true, value: service.reviewFieldProgress(request.runId) }
         case 'imageCheck':
           return { ok: true, value: await service.imageCheck(request.runId, { only: Array.isArray(request.itemIds) ? request.itemIds : null }) }
         case 'opaquePreview':
